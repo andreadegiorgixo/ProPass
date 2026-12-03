@@ -36,4 +36,4 @@ La conversione dei dati veri la fa l'utente dalla pagina `/conversione`, **dopo 
 
 - Sul database vero: migrato a V7 il 2026-12-03 (dump preso prima in `~/propass-backup-2026-12-03-prima-della-migrazione/`). Restano accesso e pagina `/conversione`.
 - Prova con un account Google vero (collegamento diretto ai Fogli).
-- Commit, quando richiesto (senza aggiungere `app/` per sbaglio).
+- Unire il ramo `feature/vault-cifrato` in `main`. `app/` resta fuori dal repository.
