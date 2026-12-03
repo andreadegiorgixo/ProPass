@@ -11,6 +11,7 @@ import {
   clamp,
 } from '../../core/preferences/settings';
 import { Button } from '../../shared/ui/button';
+import { LegalLinks } from '../../shared/ui/legal-links';
 import { PageHero } from '../../shared/ui/page-hero';
 import { ToastService } from '../../shared/ui/toast';
 
@@ -22,7 +23,7 @@ interface Choice {
 
 @Component({
   selector: 'pp-settings-page',
-  imports: [Button, PageHero],
+  imports: [Button, PageHero, LegalLinks],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './settings-page.css',
   template: `
@@ -127,6 +128,7 @@ interface Choice {
       <button ppButton class="restore" variant="secondary" type="button" (click)="restore()">
         Ripristina le impostazioni iniziali
       </button>
+      <pp-legal-links />
     </div>
   `,
 })

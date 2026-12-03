@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -9,10 +10,11 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize, merge } from 'rxjs';
 
-import { errorMessage, needsSecondFactor } from '../../core/api/api-error';
+import { errorMessage, needsEmailCheck, needsSecondFactor } from '../../core/api/api-error';
+import { AuthApi } from '../../core/api/auth-api';
 import { SessionService } from '../../core/session/session-service';
 import { focusFirstInvalid, requiredText, visibleError } from '../../shared/forms/form-helpers';
 import { Button } from '../../shared/ui/button';
@@ -36,7 +38,19 @@ const MESSAGES = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './auth-form.css',
   template: `
-    <h1 class="title">Accedi</h1>
+    <h1 class="title">{{ verifying ? 'Conferma la tua email' : 'Accedi' }}</h1>
+
+    @if (verifying) {
+      @if (verificationToken) {
+        <pp-notice class="notice" tone="info">
+          Inserisci email e password principale per attivare l'account.
+        </pp-notice>
+      } @else {
+        <pp-notice class="notice" tone="error">
+          Il link è incompleto: aprilo di nuovo dall'email.
+        </pp-notice>
+      }
+    }
 
     @if (session.notice(); as notice) {
       <pp-notice class="notice" tone="info">{{ notice }}</pp-notice>
@@ -95,6 +109,20 @@ const MESSAGES = {
       @if (formError(); as message) {
         <pp-notice tone="error">{{ message }}</pp-notice>
       }
+      @if (unverified()) {
+        <button
+          ppButton
+          variant="secondary"
+          type="button"
+          [loading]="resending()"
+          (click)="resend()"
+        >
+          Invia di nuovo il link
+        </button>
+      }
+      @if (resent()) {
+        <pp-notice>Il nuovo link è in arrivo: il precedente non vale più.</pp-notice>
+      }
     </form>
 
     <p class="switch">Non hai un account? <a routerLink="/registrazione">Registrati</a></p>
@@ -120,8 +148,23 @@ export class LoginPage {
   /** Compare solo dopo che il server ha accettato la password e chiede il secondo passaggio. */
   protected readonly needsCode = signal(false);
   protected readonly codeError = signal<string | null>(null);
+  protected readonly unverified = signal(false);
+  protected readonly resending = signal(false);
+  protected readonly resent = signal(false);
+
+  private readonly authApi = inject(AuthApi);
+  private readonly route = inject(ActivatedRoute);
+  /** Arrivo dal link di conferma spedito per email (/verifica#t=...). */
+  protected readonly verifying = this.route.snapshot.routeConfig?.path === 'verifica';
+  protected readonly verificationToken = this.verifying
+    ? new URLSearchParams(this.route.snapshot.fragment ?? '').get('t')
+    : null;
 
   constructor() {
+    if (this.verificationToken) {
+      // Il token non resta nella barra degli indirizzi né nella cronologia.
+      inject(Location).replaceState('/verifica');
+    }
     // Cambiando credenziali si ricomincia: il codice richiesto riguardava le precedenti.
     merge(this.form.controls.email.valueChanges, this.form.controls.password.valueChanges)
       .pipe(takeUntilDestroyed())
@@ -129,6 +172,24 @@ export class LoginPage {
         this.needsCode.set(false);
         this.form.controls.codice.setValue('');
         this.codeError.set(null);
+        this.unverified.set(false);
+        this.resent.set(false);
+      });
+  }
+
+  protected resend(): void {
+    this.resending.set(true);
+    this.authApi
+      .resendVerification(this.form.controls.email.value.trim())
+      .pipe(finalize(() => this.resending.set(false)))
+      .subscribe({
+        next: () => {
+          this.unverified.set(false);
+          this.formError.set(null);
+          this.resent.set(true);
+        },
+        error: (error: unknown) =>
+          this.formError.set(errorMessage(error, 'Non è stato possibile rispedire il link.')),
       });
   }
 
@@ -156,9 +217,16 @@ export class LoginPage {
     this.submitting.set(true);
     this.formError.set(null);
     this.codeError.set(null);
+    this.unverified.set(false);
+    this.resent.set(false);
 
     this.session
-      .login({ email: email.trim(), password, ...(codice === '' ? {} : { codice }) })
+      .login({
+        email: email.trim(),
+        password,
+        ...(codice === '' ? {} : { codice }),
+        ...(this.verificationToken ? { tokenVerifica: this.verificationToken } : {}),
+      })
       .pipe(finalize(() => this.submitting.set(false)))
       .subscribe({
         next: () => void this.router.navigate(['/vault']),
@@ -170,6 +238,7 @@ export class LoginPage {
             }
             this.focus('.code');
           } else {
+            this.unverified.set(needsEmailCheck(error));
             this.formError.set(errorMessage(error, 'Accesso non riuscito. Riprova.'));
           }
         },

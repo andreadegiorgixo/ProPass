@@ -97,11 +97,11 @@ class ChiaviApiTests {
 
 	@Test
 	void laChiaveDelVaultSiLeggeSoloConLaSessioneAncheSeBloccata() throws Exception {
-		mvc.perform(get("/auth/chiave")).andExpect(status().isUnauthorized());
+		mvc.perform(get("/api/auth/chiave")).andExpect(status().isUnauthorized());
 		MockHttpSession sessione = accesso(ACCESSO);
-		mvc.perform(post("/auth/blocca").session(sessione).with(csrf())).andExpect(status().isOk());
+		mvc.perform(post("/api/auth/blocca").session(sessione).with(csrf())).andExpect(status().isOk());
 
-		mvc.perform(get("/auth/chiave").session(sessione))
+		mvc.perform(get("/api/auth/chiave").session(sessione))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.sale").value(registrazione.getSale()))
 				.andExpect(jsonPath("$.chiaveVault.ct").value(registrazione.getChiaveVault().ct()));
@@ -114,16 +114,16 @@ class ChiaviApiTests {
 		String sale = Finti.casuale(16);
 		Sigillo avvolta = Finti.chiaveAvvolta();
 
-		mvc.perform(corpo(put("/account/me/credenziali"), questa,
+		mvc.perform(corpo(put("/api/account/me/credenziali"), questa,
 				new CredenzialiDTO("sbagliata", Finti.chiave(2), sale, Finti.KDF, avvolta)))
 				.andExpect(status().isForbidden());
-		mvc.perform(corpo(put("/account/me/credenziali"), questa,
+		mvc.perform(corpo(put("/api/account/me/credenziali"), questa,
 				new CredenzialiDTO(ACCESSO, Finti.chiave(2), sale, Finti.KDF, avvolta)))
 				.andExpect(status().isOk());
 
 		assertThat(altra.isInvalid()).isTrue();
 		prelogin(email).andExpect(jsonPath("$.sale").value(sale));
-		mvc.perform(get("/auth/chiave").session(questa)).andExpect(jsonPath("$.chiaveVault.ct").value(avvolta.ct()));
+		mvc.perform(get("/api/auth/chiave").session(questa)).andExpect(jsonPath("$.chiaveVault.ct").value(avvolta.ct()));
 		login(ACCESSO, new MockHttpSession()).andExpect(status().isUnauthorized());
 		login(Finti.chiave(2), new MockHttpSession()).andExpect(status().isOk());
 	}
@@ -131,36 +131,36 @@ class ChiaviApiTests {
 	@Test
 	void conLaChiaveDiRecuperoSiRientraEQuellaUsataNonValePiu() throws Exception {
 		MockHttpSession vecchia = accesso(ACCESSO);
-		mvc.perform(senzaSessione("/auth/recupero/inizia", new IniziaRecuperoDTO(email, Finti.chiave(8))))
+		mvc.perform(senzaSessione("/api/auth/recupero/inizia", new IniziaRecuperoDTO(email, Finti.chiave(8))))
 				.andExpect(status().isUnauthorized());
-		mvc.perform(senzaSessione("/auth/recupero/inizia", new IniziaRecuperoDTO("nessuno@example.com", RECUPERO)))
+		mvc.perform(senzaSessione("/api/auth/recupero/inizia", new IniziaRecuperoDTO("nessuno@example.com", RECUPERO)))
 				.andExpect(status().isUnauthorized());
-		mvc.perform(senzaSessione("/auth/recupero/inizia", new IniziaRecuperoDTO(email, RECUPERO)))
+		mvc.perform(senzaSessione("/api/auth/recupero/inizia", new IniziaRecuperoDTO(email, RECUPERO)))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.chiaveVaultRecupero.ct").value(registrazione.getChiaveVaultRecupero().ct()));
 
 		MockHttpSession nuova = new MockHttpSession();
-		mvc.perform(senzaSessione("/auth/recupero/completa", completa(RECUPERO, null)).session(nuova))
+		mvc.perform(senzaSessione("/api/auth/recupero/completa", completa(RECUPERO, null)).session(nuova))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.email").value(email));
 
 		assertThat(vecchia.isInvalid()).isTrue();
-		mvc.perform(get("/auth/chiave").session(nuova)).andExpect(status().isOk());
-		mvc.perform(get("/account/me/attivita").session(nuova))
+		mvc.perform(get("/api/auth/chiave").session(nuova)).andExpect(status().isOk());
+		mvc.perform(get("/api/account/me/attivita").session(nuova))
 				.andExpect(jsonPath("$[0].tipo").value("ACCESSO_RECUPERATO"));
 		login(Finti.chiave(3), new MockHttpSession()).andExpect(status().isOk());
 		login(ACCESSO, new MockHttpSession()).andExpect(status().isUnauthorized());
-		mvc.perform(senzaSessione("/auth/recupero/inizia", new IniziaRecuperoDTO(email, RECUPERO)))
+		mvc.perform(senzaSessione("/api/auth/recupero/inizia", new IniziaRecuperoDTO(email, RECUPERO)))
 				.andExpect(status().isUnauthorized());
 	}
 
 	@Test
 	void ilRecuperoConLaChiaveSbagliataNonCambiaNullaEDopoTroppiTentativiSiFerma() throws Exception {
 		for (int i = 0; i < 10; i++) {
-			mvc.perform(senzaSessione("/auth/recupero/completa", completa(Finti.chiave(8), null)))
+			mvc.perform(senzaSessione("/api/auth/recupero/completa", completa(Finti.chiave(8), null)))
 					.andExpect(status().isUnauthorized());
 		}
-		mvc.perform(senzaSessione("/auth/recupero/completa", completa(RECUPERO, null)))
+		mvc.perform(senzaSessione("/api/auth/recupero/completa", completa(RECUPERO, null)))
 				.andExpect(status().isTooManyRequests());
 		login(ACCESSO, new MockHttpSession()).andExpect(status().isOk());
 	}
@@ -169,22 +169,22 @@ class ChiaviApiTests {
 	void cambiareLaChiaveDiRecuperoRichiedeLaPassword() throws Exception {
 		MockHttpSession sessione = accesso(ACCESSO);
 
-		mvc.perform(corpo(put("/account/me/recupero"), sessione,
+		mvc.perform(corpo(put("/api/account/me/recupero"), sessione,
 				new RecuperoDTO("sbagliata", Finti.chiave(7), Finti.chiaveAvvolta()))).andExpect(status().isForbidden());
-		mvc.perform(corpo(put("/account/me/recupero"), sessione,
+		mvc.perform(corpo(put("/api/account/me/recupero"), sessione,
 				new RecuperoDTO(ACCESSO, Finti.chiave(7), Finti.chiaveAvvolta()))).andExpect(status().isOk());
 
-		mvc.perform(senzaSessione("/auth/recupero/inizia", new IniziaRecuperoDTO(email, RECUPERO)))
+		mvc.perform(senzaSessione("/api/auth/recupero/inizia", new IniziaRecuperoDTO(email, RECUPERO)))
 				.andExpect(status().isUnauthorized());
-		mvc.perform(senzaSessione("/auth/recupero/inizia", new IniziaRecuperoDTO(email, Finti.chiave(7))))
+		mvc.perform(senzaSessione("/api/auth/recupero/inizia", new IniziaRecuperoDTO(email, Finti.chiave(7))))
 				.andExpect(status().isOk());
 	}
 
 	@Test
 	void conLaVerificaInDuePassaggiIlRecuperoChiedeAncheIlCodice() throws Exception {
-		jdbc.update("update account set totp_attivo = b'1', totp_segreto = ? where email = ?", "non-usato", email);
+		jdbc.update("update account set totp_attivo = true, totp_segreto = ? where email = ?", "non-usato", email);
 
-		mvc.perform(senzaSessione("/auth/recupero/completa", completa(RECUPERO, null)))
+		mvc.perform(senzaSessione("/api/auth/recupero/completa", completa(RECUPERO, null)))
 				.andExpect(status().isUnauthorized())
 				.andExpect(jsonPath("$.richiedeCodice").value(true));
 		login(ACCESSO, new MockHttpSession()).andExpect(jsonPath("$.richiedeCodice").value(true));
@@ -204,12 +204,12 @@ class ChiaviApiTests {
 	}
 
 	private ResultActions prelogin(String indirizzo) throws Exception {
-		return mvc.perform(post("/auth/prelogin").contentType(MediaType.APPLICATION_JSON)
+		return mvc.perform(post("/api/auth/prelogin").contentType(MediaType.APPLICATION_JSON)
 				.content("{\"email\":\"" + indirizzo + "\"}"));
 	}
 
 	private ResultActions login(String chiaveAccesso, MockHttpSession sessione) throws Exception {
-		return mvc.perform(post("/auth/login").session(sessione).contentType(MediaType.APPLICATION_JSON)
+		return mvc.perform(post("/api/auth/login").session(sessione).contentType(MediaType.APPLICATION_JSON)
 				.content("{\"email\":\"" + email + "\",\"password\":\"" + chiaveAccesso + "\"}"));
 	}
 

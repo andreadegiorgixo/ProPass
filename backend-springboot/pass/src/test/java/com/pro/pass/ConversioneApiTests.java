@@ -70,19 +70,19 @@ class ConversioneApiTests {
 
 	@Test
 	void primaDellaConversioneSiEntraComeSempreMaIlVaultNonSiUsa() throws Exception {
-		mvc.perform(post("/auth/prelogin").contentType(MediaType.APPLICATION_JSON)
+		mvc.perform(post("/api/auth/prelogin").contentType(MediaType.APPLICATION_JSON)
 				.content("{\"email\":\"" + email + "\"}"))
 				.andExpect(jsonPath("$.cifrato").value(false))
 				.andExpect(jsonPath("$.sale").isEmpty());
 		MockHttpSession sessione = new MockHttpSession();
 		login(VECCHIA, sessione).andExpect(status().isOk()).andExpect(jsonPath("$.cifrato").value(false));
 
-		mvc.perform(get("/password").session(sessione)).andExpect(status().isConflict());
-		mvc.perform(get("/password/cestino").session(sessione)).andExpect(status().isConflict());
-		mvc.perform(get("/account/me/preferenze").session(sessione)).andExpect(status().isConflict());
-		mvc.perform(get("/auth/chiave").session(sessione)).andExpect(status().isConflict());
+		mvc.perform(get("/api/password").session(sessione)).andExpect(status().isConflict());
+		mvc.perform(get("/api/password/cestino").session(sessione)).andExpect(status().isConflict());
+		mvc.perform(get("/api/account/me/preferenze").session(sessione)).andExpect(status().isConflict());
+		mvc.perform(get("/api/auth/chiave").session(sessione)).andExpect(status().isConflict());
 
-		mvc.perform(get("/conversione").session(sessione))
+		mvc.perform(get("/api/conversione").session(sessione))
 				.andExpect(status().isOk())
 				.andExpect(header().string("Cache-Control", "no-store"))
 				.andExpect(jsonPath("$.voci.length()").value(2))
@@ -132,14 +132,14 @@ class ConversioneApiTests {
 		assertThat(jdbc.queryForList("select valore from account_preferenza where account_id = ?", String.class, accountId))
 				.singleElement().asString().doesNotContain("theme");
 
-		mvc.perform(get("/password").session(questa))
+		mvc.perform(get("/api/password").session(questa))
 				.andExpect(jsonPath("$.length()").value(1))
 				.andExpect(jsonPath("$[0].uid").value(prima.uid()))
 				.andExpect(jsonPath("$[0].dati.ct").value(prima.dati().ct()));
-		mvc.perform(get("/password/cestino").session(questa)).andExpect(jsonPath("$.length()").value(1));
-		mvc.perform(get("/conversione").session(questa)).andExpect(status().isConflict());
+		mvc.perform(get("/api/password/cestino").session(questa)).andExpect(jsonPath("$.length()").value(1));
+		mvc.perform(get("/api/conversione").session(questa)).andExpect(status().isConflict());
 		converti(questa, richiesta).andExpect(status().isForbidden());
-		mvc.perform(get("/account/me/attivita").session(questa))
+		mvc.perform(get("/api/account/me/attivita").session(questa))
 				.andExpect(jsonPath("$[0].tipo").value("CIFRATURA_ATTIVATA"));
 		login(VECCHIA, new MockHttpSession()).andExpect(status().isUnauthorized());
 		login(Finti.chiave(5), new MockHttpSession()).andExpect(status().isOk()).andExpect(jsonPath("$.cifrato").value(true));
@@ -150,7 +150,7 @@ class ConversioneApiTests {
 		jdbc.update("""
 				insert into password (account_id, nome_password, password, link, username, note, creazione_password,
 				                      preferita, cartella, etichette, due_fattori, versione, eliminata_il)
-				values (?, ?, ?, ?, 'utente-di-prova', 'nota', ?, b'1', 'Casa', ?, b'0', 0, ?)""",
+				values (?, ?, ?, ?, 'utente-di-prova', 'nota', ?, true, 'Casa', ?, false, 0, ?)""",
 				accountId, nome, cifraturaService.cifra(segreto), link, LocalDate.now(), "uno\ndue",
 				eliminata == null ? null : Timestamp.from(eliminata));
 		return jdbc.queryForObject("select id from password where account_id = ? and link = ?", Long.class, accountId, link);
@@ -167,12 +167,12 @@ class ConversioneApiTests {
 	}
 
 	private ResultActions converti(MockHttpSession sessione, ConversioneDTO richiesta) throws Exception {
-		return mvc.perform(post("/conversione").session(sessione).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+		return mvc.perform(post("/api/conversione").session(sessione).with(csrf()).contentType(MediaType.APPLICATION_JSON)
 				.content(Finti.json(richiesta)));
 	}
 
 	private ResultActions login(String password, MockHttpSession sessione) throws Exception {
-		return mvc.perform(post("/auth/login").session(sessione).contentType(MediaType.APPLICATION_JSON)
+		return mvc.perform(post("/api/auth/login").session(sessione).contentType(MediaType.APPLICATION_JSON)
 				.content("{\"email\":\"" + email + "\",\"password\":\"" + password + "\"}"));
 	}
 

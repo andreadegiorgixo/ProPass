@@ -1,5 +1,6 @@
 package com.pro.pass.service;
 
+import com.pro.pass.config.ImpostazioniApp;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -40,6 +41,7 @@ public class PasswordService {
 
     private final PasswordRepository passwordRepository;
     private final AccountRepository accountRepository;
+    private final ImpostazioniApp app;
 
     // ---------------------- LETTURA ----------------------
 
@@ -62,7 +64,9 @@ public class PasswordService {
     // ---------------------- SCRITTURA ----------------------
 
     public VoceDTO crea(Long accountId, NuovaVoceDTO nuova) {
-        return toDTO(salvaNuova(cifrato(accountId), nuova));
+        Password creata = salvaNuova(cifrato(accountId), nuova);
+        verificaSpazio(accountId);
+        return toDTO(creata);
     }
 
     public VoceDTO modifica(Long accountId, Long id, ModificaVoceDTO modifica) {
@@ -70,6 +74,7 @@ public class PasswordService {
         // Con il flush subito la risposta porta già la versione nuova.
         Password password = aggiorna(accountId, id, modifica);
         passwordRepository.flush();
+        verificaSpazio(accountId);
         return toDTO(password);
     }
 
@@ -95,6 +100,7 @@ public class PasswordService {
             salvate.add(salvaNuova(account, nuova));
         }
         passwordRepository.flush();
+        verificaSpazio(accountId);
         return salvate.stream().map(PasswordService::toDTO).toList();
     }
 
@@ -156,6 +162,16 @@ public class PasswordService {
         }
         password.setDati(Cifrati.compatto(modifica.dati(), Cifrati.MAX_VOCE));
         return password;
+    }
+
+    // Il servizio è aperto a tutti: un account non deve poter riempire il database.
+    // L'eccezione annulla la transazione, quindi non resta nulla di ciò che sforava.
+    private void verificaSpazio(Long accountId) {
+        if (passwordRepository.countByIdAccountId(accountId) > app.limiti().vociPerAccount()
+                || passwordRepository.caratteriCifrati(accountId) > app.limiti().caratteriPerAccount()) {
+            throw new RichiestaErrataCampiNonInseritiException(
+                    "Hai raggiunto lo spazio massimo del tuo account (cestino compreso)");
+        }
     }
 
     private Account cifrato(Long accountId) {

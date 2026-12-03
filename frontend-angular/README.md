@@ -17,15 +17,15 @@ Interfaccia web di ProPass (Angular 22). Parla con il backend Spring Boot di
 
 ## Come si collega al backend
 
-- Il dev server gira sulla porta **3000**: è l'unica origine ammessa dal CORS del backend.
-- `proxy.conf.json` inoltra `/api/*` a `http://localhost:8080/*` togliendo `/api`. Tutte le
-  chiamate del frontend usano URL relativi `/api/...`: così il cookie di sessione `JSESSIONID`
-  (HttpOnly) e il cookie `XSRF-TOKEN` sono della stessa origine e Angular aggiunge da solo
-  l'header `X-XSRF-TOKEN` a POST, PUT e DELETE.
+- Il dev server gira sulla porta **3000**.
+- Le API del backend stanno sotto `/api`: `proxy.conf.json` inoltra le richieste a
+  `http://localhost:8080` senza cambiarle. Cookie di sessione (HttpOnly) e cookie `XSRF-TOKEN`
+  sono così della stessa origine, e Angular aggiunge da solo l'header `X-XSRF-TOKEN` a POST,
+  PUT e DELETE. Il backend non ammette CORS.
 - All'avvio l'app chiama `GET /api/account/me`: 200 = sessione attiva, 401 = serve l'accesso.
 - Un 401 su una richiesta normale significa sessione scaduta: si torna all'accesso con un avviso.
 - Un 403 su una modifica indica un header `X-XSRF-TOKEN` mancante.
-- In produzione serve lo stesso schema: frontend e `/api` sulla stessa origine (reverse proxy).
+- In produzione il backend serve anche il frontend compilato (vedi `../Dockerfile`).
 
 ## Struttura
 
@@ -34,7 +34,8 @@ src/app/
   core/           api (un servizio per risorsa), crypto, sessione, guard, interceptor, cornice
   shared/ui/      bottone, campo, icone, logo, finestra di conferma, toast
   features/
-    auth/         accesso e registrazione
+    auth/         accesso, registrazione, recupero, conferma dell'email
+    legal/        informativa sulla privacy e termini di servizio
     vault/        elenco, ricerca, pannello password (VaultService = unico accesso ai dati)
     transfer/     importazione ed esportazione, tutte nel browser
     conversion/   passaggio alla cifratura nel browser dei dati esistenti

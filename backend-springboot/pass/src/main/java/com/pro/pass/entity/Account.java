@@ -1,5 +1,6 @@
 package com.pro.pass.entity;
 
+import java.time.Instant;
 import java.time.LocalDate;
 
 import jakarta.persistence.Column;
@@ -25,6 +26,15 @@ public class Account {
 
     @Column (name = "password", nullable = false, unique = false)
     private String password;
+
+    @Column (name = "emailVerificata", nullable = false)
+    private boolean emailVerificata;
+
+    @Column (name = "terminiVersione", length = 20)
+    private String terminiVersione;
+
+    @Column (name = "terminiAccettatiIl")
+    private Instant terminiAccettatiIl;
 
     @Column (name = "creazioneAccount", nullable = false, unique = false)
     private LocalDate creazioneAccount;
@@ -109,6 +119,23 @@ public class Account {
 
     public void setEmail(String email) {
         this.email = email;
+    }
+
+    public boolean isEmailVerificata() {
+        return emailVerificata;
+    }
+
+    public void setEmailVerificata(boolean emailVerificata) {
+        this.emailVerificata = emailVerificata;
+    }
+
+    public String getTerminiVersione() {
+        return terminiVersione;
+    }
+
+    public void accettaTermini(String versione, Instant quando) {
+        this.terminiVersione = versione;
+        this.terminiAccettatiIl = quando;
     }
 
     public String getPassword() {

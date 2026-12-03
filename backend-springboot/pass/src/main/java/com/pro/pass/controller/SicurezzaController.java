@@ -25,6 +25,7 @@ import com.pro.pass.entity.TipoAttivita;
 import com.pro.pass.exception.AccountException.RichiestaErrataCampiNonInseritiException;
 import com.pro.pass.service.AccountService;
 import com.pro.pass.service.AttivitaService;
+import com.pro.pass.service.AvvisiService;
 import com.pro.pass.service.DueFattoriService;
 import com.pro.pass.service.SessioneRegistro;
 import com.pro.pass.service.TentativiConfermaService;
@@ -43,6 +44,7 @@ public class SicurezzaController {
     private final AttivitaService attivitaService;
     private final AccountService accountService;
     private final TentativiConfermaService tentativiConfermaService;
+    private final AvvisiService avvisiService;
 
     // ---------------------- VERIFICA IN DUE PASSAGGI ----------------------
 
@@ -83,6 +85,7 @@ public class SicurezzaController {
         dueFattoriService.disattiva(accountId);
         tentativiConfermaService.azzera(accountId);
         attivitaService.registra(accountId, TipoAttivita.DUE_FATTORI_DISATTIVATI, request);
+        avvisiService.avvisa(accountId, "la verifica in due passaggi è stata disattivata");
     }
 
     // ---------------------- SESSIONI ----------------------

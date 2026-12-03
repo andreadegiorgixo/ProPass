@@ -42,3 +42,28 @@
 .switch--close {
   margin-top: var(--space-3);
 }
+
+.hint {
+  color: var(--color-text-muted);
+}
+
+.accept {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  cursor: pointer;
+}
+
+.accept input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0.125rem 0 0;
+  accent-color: var(--color-primary);
+}
+
+.accept-error {
+  margin-top: var(--space-2);
+  color: var(--color-danger);
+  font-size: var(--text-14);
+}

@@ -14,6 +14,8 @@ export interface AccountDto {
   avatarVersione: number | null;
   /** false = account nato prima della cifratura nel browser, da convertire. */
   cifrato: boolean;
+  /** Nuovo indirizzo ancora da confermare col link spedito per email. */
+  emailInAttesa?: string | null;
 }
 
 /** Ciò che si scrive nel modulo di registrazione. La password non lascia il browser. */
@@ -29,6 +31,22 @@ export interface RegisterInput extends Credentials {
   email: string;
   chiaveRecupero: string;
   chiaveVaultRecupero: Sealed;
+  accettaTermini: boolean;
+}
+
+export interface RegistrationDto {
+  /** true = prima di accedere va aperto il link spedito per email. */
+  daVerificare: boolean;
+}
+
+/** Ciò che serve sapere prima dell'accesso, compreso chi gestisce il servizio. */
+export interface InfoDto {
+  registrazioniAperte: boolean;
+  verificaEmail: boolean;
+  titolare: string;
+  contatto: string;
+  indirizzo: string;
+  versioneTermini: string;
 }
 
 /** Si inviano solo i campi cambiati. Per l'email serve anche la password attuale. */
@@ -69,6 +87,8 @@ export interface LoginInput {
   password: string;
   /** Solo con la verifica in due passaggi: codice dell'app o di riserva. */
   codice?: string;
+  /** Solo al primo accesso: il token del link spedito per confermare l'email. */
+  tokenVerifica?: string;
 }
 
 export interface DeleteAccountInput {

@@ -41,11 +41,11 @@ class PreferenzeApiTests {
 		mvc.perform(salva(mario, "violazioni", new Sigillo(Finti.casuale(12), Finti.casuale(200_000))))
 				.andExpect(status().isOk());
 
-		mvc.perform(come(get("/account/me/preferenze"), mario))
+		mvc.perform(come(get("/api/account/me/preferenze"), mario))
 				.andExpect(jsonPath("$.impostazioni.iv").value(ultimo.iv()))
 				.andExpect(jsonPath("$.impostazioni.ct").value(ultimo.ct()))
 				.andExpect(jsonPath("$.violazioni.ct").exists());
-		mvc.perform(come(get("/account/me/preferenze"), altro)).andExpect(jsonPath("$.impostazioni").doesNotExist());
+		mvc.perform(come(get("/api/account/me/preferenze"), altro)).andExpect(jsonPath("$.impostazioni").doesNotExist());
 
 		accountService.deleteAccountById(mario);
 	}
@@ -55,7 +55,7 @@ class PreferenzeApiTests {
 		Long mario = creaAccount();
 
 		mvc.perform(salva(mario, "altro", Finti.sigillo())).andExpect(status().isBadRequest());
-		mvc.perform(come(put("/account/me/preferenze/regole"), mario).contentType(MediaType.APPLICATION_JSON)
+		mvc.perform(come(put("/api/account/me/preferenze/regole"), mario).contentType(MediaType.APPLICATION_JSON)
 				.content("{\"theme\":\"dark\"}")).andExpect(status().isBadRequest());
 		mvc.perform(salva(mario, "regole", new Sigillo(Finti.casuale(12), "A".repeat(1_000_004))))
 				.andExpect(status().isBadRequest());
@@ -66,7 +66,7 @@ class PreferenzeApiTests {
 	}
 
 	private MockHttpServletRequestBuilder salva(Long account, String tipo, Sigillo valore) {
-		return come(put("/account/me/preferenze/" + tipo), account).contentType(MediaType.APPLICATION_JSON)
+		return come(put("/api/account/me/preferenze/" + tipo), account).contentType(MediaType.APPLICATION_JSON)
 				.content(Finti.json(valore));
 	}
 

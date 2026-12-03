@@ -38,3 +38,7 @@ Dopo il porting, tolto su richiesta (2026-12-03) il collegamento a Google Fogli:
 
 - Sul database vero: migrato a V7 il 2026-12-03 (dump preso prima in `~/propass-backup-2026-12-03-prima-della-migrazione/`). Restano accesso e pagina `/conversione`.
 - Unire il ramo `feature/vault-cifrato` in `main`. `app/` resta fuori dal repository.
+
+## Dopo il porting
+
+Il 2026-12-03 il progetto è stato preparato per la pubblicazione (ramo `feature/produzione`): da MySQL a PostgreSQL con uno schema nuovo (`V1`), API sotto `/api`. Le indicazioni sopra su MySQL e sulle migrazioni V3–V7 valgono per la versione fino al commit `8cb5c77`. Vedi [docs/PUBBLICAZIONE.md](docs/PUBBLICAZIONE.md).

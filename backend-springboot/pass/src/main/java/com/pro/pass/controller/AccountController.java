@@ -1,11 +1,18 @@
 package com.pro.pass.controller;
 
+import com.pro.pass.config.ImpostazioniApp;
+import com.pro.pass.dto.RegistrazioneDTO;
+import com.pro.pass.dto.TokenDTO;
+import com.pro.pass.service.AvvisiService;
+import com.pro.pass.service.Freno;
+import com.pro.pass.service.Indirizzo;
+import com.pro.pass.service.RegistrazioneService;
+import com.pro.pass.service.VerificaEmailService;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -41,19 +48,25 @@ public class AccountController {
     private final TentativiConfermaService tentativiConfermaService;
     private final SessioneRegistro sessioneRegistro;
     private final AttivitaService attivitaService;
+    private final RegistrazioneService registrazioneService;
+    private final VerificaEmailService verificaEmailService;
+    private final AvvisiService avvisiService;
+    private final Freno freno;
+    private final ImpostazioniApp app;
 
-    // ---------------------- CREATE (REGISTRAZIONE: UNICO ENDPOINT PUBBLICO) ----------------------
+    // ---------------------- CREATE (REGISTRAZIONE, APERTA A TUTTI) ----------------------
 
     @PostMapping
-    public AccountDTO createAccount(@RequestBody AccountRequestDTO accountRequestDTO) {
-        return accountService.createAccountDTO(accountRequestDTO);
+    public RegistrazioneDTO createAccount(@RequestBody AccountRequestDTO accountRequestDTO, HttpServletRequest request) {
+        freno.richiedi(Freno.Tipo.REGISTRAZIONE_IP, Freno.indirizzo(request.getRemoteAddr()));
+        return registrazioneService.registra(accountRequestDTO);
     }
 
     // ---------------------- GET (IL MIO ACCOUNT: L'ID VIENE DALLA SESSIONE, NON DALL'URL) ----------------------
 
     @GetMapping ("/me")
     public AccountDTO getMyAccount(@AuthenticationPrincipal Long accountId) {
-        return accountService.getAccountDTOById(accountId);
+        return conAttesa(accountService.getAccountDTOById(accountId));
     }
 
     // ---------------------- UPDATE (MODIFICA IL MIO ACCOUNT) ----------------------
@@ -63,14 +76,32 @@ public class AccountController {
     public AccountDTO updateMyAccount(@AuthenticationPrincipal Long accountId,
             @RequestBody AccountRequestDTO accountRequestDTO, HttpServletRequest request) {
         boolean email = accountService.cambiaEmail(accountId, accountRequestDTO);
+        String nuova = null;
         if (email) {
+            nuova = Indirizzo.richiedi(accountRequestDTO.getEmail());
             conferma(accountId, accountRequestDTO.getPasswordAttuale());
         }
         AccountDTO aggiornato = accountService.updateAccountDTO(accountId, accountRequestDTO);
         if (email) {
+            if (app.email().verifica()) {
+                freno.richiedi(Freno.Tipo.REINVIO_IP, Freno.indirizzo(request.getRemoteAddr()));
+                verificaEmailService.richiediCambio(accountId, nuova);
+                // La stessa risposta anche se l'indirizzo è di qualcun altro.
+                aggiornato.setEmailInAttesa(nuova);
+                return aggiornato;
+            }
             attivitaService.registra(accountId, TipoAttivita.EMAIL_CAMBIATA, request);
         }
-        return aggiornato;
+        return conAttesa(aggiornato);
+    }
+
+    @PostMapping ("/me/email/conferma")
+    public AccountDTO confermaEmail(@AuthenticationPrincipal Long accountId, @RequestBody TokenDTO richiesta,
+            HttpServletRequest request) {
+        verificaEmailService.confermaCambio(accountId, richiesta.token());
+        sessioneRegistro.revocaAltre(accountId, request.getSession(false));
+        attivitaService.registra(accountId, TipoAttivita.EMAIL_CAMBIATA, request);
+        return accountService.getAccountDTOById(accountId);
     }
 
     // ---------------------- PASSWORD PRINCIPALE, CHIAVE DI RECUPERO, ESPORTAZIONE ----------------------
@@ -83,6 +114,7 @@ public class AccountController {
         // Chi era entrato con la password vecchia resta fuori.
         sessioneRegistro.revocaAltre(accountId, request.getSession(false));
         attivitaService.registra(accountId, TipoAttivita.PASSWORD_ACCOUNT_CAMBIATA, request);
+        avvisiService.avvisa(accountId, "la password principale è stata cambiata");
     }
 
     @PutMapping ("/me/recupero")
@@ -91,6 +123,7 @@ public class AccountController {
         conferma(accountId, nuovo.passwordAttuale());
         chiaviService.cambiaRecupero(accountId, nuovo);
         attivitaService.registra(accountId, TipoAttivita.CHIAVE_RECUPERO_CAMBIATA, request);
+        avvisiService.avvisa(accountId, "la chiave di recupero è stata sostituita");
     }
 
     // Il file lo prepara il browser: qui si richiede di nuovo la password e si annota l'esportazione.
@@ -121,10 +154,8 @@ public class AccountController {
         tentativiConfermaService.azzera(accountId);
     }
 
-    // ---------------------- CHECK (VERIFICA SE UNA EMAIL È GIÀ IN USO, SOLO DA LOGGATI) ----------------------
-
-    @GetMapping ("/check/{email}")
-    public boolean accountExistsByEmail(@PathVariable String email) {
-        return accountService.accountExistsByEmail(email);
+    private AccountDTO conAttesa(AccountDTO account) {
+        account.setEmailInAttesa(verificaEmailService.emailInAttesa(account.getId()));
+        return account;
     }
 }

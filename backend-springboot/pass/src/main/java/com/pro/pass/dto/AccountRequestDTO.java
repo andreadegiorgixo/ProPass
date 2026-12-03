@@ -30,4 +30,6 @@ public class AccountRequestDTO {
     private String chiaveRecupero;
     @ToString.Exclude
     private Sigillo chiaveVaultRecupero;
+    // Solo in registrazione: termini e informativa sulla privacy accettati.
+    private boolean accettaTermini;
 }

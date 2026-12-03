@@ -4,6 +4,30 @@ import { authGuard, conversionGuard, guestGuard, lockGuard } from './core/guards
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'vault' },
+  // Informativa e termini: leggibili da chiunque, con o senza account.
+  {
+    path: 'privacy',
+    title: 'Informativa sulla privacy',
+    loadComponent: () => import('./features/legal/privacy-page').then((m) => m.PrivacyPage),
+  },
+  {
+    path: 'termini',
+    title: 'Termini di servizio',
+    loadComponent: () => import('./features/legal/terms-page').then((m) => m.TermsPage),
+  },
+  {
+    // Link spedito al nuovo indirizzo: la pagina stessa dice cosa fare senza sessione.
+    path: 'conferma-email',
+    loadComponent: () => import('./features/auth/auth-layout').then((m) => m.AuthLayout),
+    children: [
+      {
+        path: '',
+        title: 'Nuovo indirizzo email',
+        loadComponent: () =>
+          import('./features/auth/confirm-email-page').then((m) => m.ConfirmEmailPage),
+      },
+    ],
+  },
   {
     // Accesso e registrazione: pagina a due colonne, solo per chi non ha una sessione.
     path: '',
@@ -13,6 +37,11 @@ export const routes: Routes = [
       {
         path: 'login',
         title: 'Accedi',
+        loadComponent: () => import('./features/auth/login-page').then((m) => m.LoginPage),
+      },
+      {
+        path: 'verifica',
+        title: 'Conferma la tua email',
         loadComponent: () => import('./features/auth/login-page').then((m) => m.LoginPage),
       },
       {

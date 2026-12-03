@@ -62,7 +62,7 @@ public class ChiaviService {
         if (email == null || email.isBlank()) {
             throw new RichiestaErrataCampiNonInseritiException("Inserisci l'email");
         }
-        Account account = accountRepository.findByEmail(email);
+        Account account = accountRepository.findByEmail(Indirizzo.normalizza(email));
         if (account == null) {
             return new ParametriChiaveDTO(true, saleFinto(email), KDF_PREDEFINITO);
         }
@@ -93,8 +93,9 @@ public class ChiaviService {
     @Transactional (readOnly = true)
     public Account verificaRecupero(String email, String chiaveRecupero) {
         Cifrati.chiave(chiaveRecupero);
-        Account account = email == null ? null : accountRepository.findByEmail(email);
-        if (account == null || !account.isCifrato()) {
+        Account account = accountRepository.findByEmail(Indirizzo.normalizza(email));
+        // Un account non ancora confermato qui non esiste.
+        if (account == null || !account.isCifrato() || !account.isEmailVerificata()) {
             // Stesso lavoro di un controllo vero: il tempo di risposta non rivela se l'email esiste.
             passwordEncoder.encode(chiaveRecupero);
             throw new CredenzialiNonValideException(ERRORE_RECUPERO);

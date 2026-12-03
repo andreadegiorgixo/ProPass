@@ -6,6 +6,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.pro.pass.config.ImpostazioniApp;
 import com.pro.pass.dto.AccountDTO;
 import com.pro.pass.dto.AccountRequestDTO;
 import com.pro.pass.entity.Account;
@@ -32,39 +33,63 @@ public class AccountService {
     private final AccountMapper accountMapper;
     private final PasswordEncoder passwordEncoder;
     private final ChiaviService chiaviService;
+    private final ImpostazioniApp app;
+
+    private static final int MAX_USERNAME = 50;
 
     // ---------------------- SAVE (SALVA IL SINGOLO ACCOUNT) ----------------------
 
     public AccountDTO createAccountDTO (AccountRequestDTO accountRequestDTO) {
+        controllaRegistrazione(accountRequestDTO);
+        String email = Indirizzo.richiedi(accountRequestDTO.getEmail());
+
+        if (accountRepository.existsByEmail(email)) {
+            throw new EmailGiaEsistenteException("Email " + email + " già in uso");
+        }
+
+        Account accountDaSalvare = prepara(accountRequestDTO);
+        accountDaSalvare.setEmail(email);
+        accountDaSalvare.setUsername(accountRequestDTO.getUsername().strip());
+        accountDaSalvare.setCreazioneAccount(LocalDate.now());
+        // Con la verifica attiva l'account vale solo dopo il link spedito per email.
+        accountDaSalvare.setEmailVerificata(!app.email().verifica());
+
+        Account accountSalvato = accountRepository.save(accountDaSalvare);
+        return accountMapper.toDTO(accountSalvato);
+    }
+
+    public void controllaRegistrazione (AccountRequestDTO accountRequestDTO) {
         if (accountRequestDTO == null) {
             throw new RichiestaErrataCampiNonInseritiException("AccountDTO non può essere nullo");
         }
 
-        if (accountRequestDTO.getUsername() == null || accountRequestDTO.getUsername().isEmpty()) {
-            throw new RichiestaErrataCampiNonInseritiException("Username non può essere nullo o vuoto");
-        }
+        controllaUsername(accountRequestDTO.getUsername());
 
         if (accountRequestDTO.getPassword() == null || accountRequestDTO.getPassword().isEmpty()) {
             throw new RichiestaErrataCampiNonInseritiException("Password non può essere nulla o vuota");
         }
 
-        if (accountRequestDTO.getEmail() == null || accountRequestDTO.getEmail().isEmpty()) {
-            throw new RichiestaErrataCampiNonInseritiException("Email non può essere nulla o vuota");
-        }
+        Indirizzo.richiedi(accountRequestDTO.getEmail());
+    }
 
-        if (accountRepository.existsByEmail(accountRequestDTO.getEmail())) {
-            throw new EmailGiaEsistenteException("Email " + accountRequestDTO.getEmail() + " già in uso");
-        }
-
-        Account accountDaSalvare = accountMapper.toEntity(accountRequestDTO);
-        chiaviService.applica(accountDaSalvare, accountRequestDTO.getPassword(), accountRequestDTO.getSale(),
+    /** L'account con chiavi e impronte controllate e calcolate, non ancora salvato. */
+    public Account prepara (AccountRequestDTO accountRequestDTO) {
+        Account account = accountMapper.toEntity(accountRequestDTO);
+        chiaviService.applica(account, accountRequestDTO.getPassword(), accountRequestDTO.getSale(),
                 accountRequestDTO.getKdf(), accountRequestDTO.getChiaveVault());
-        chiaviService.applicaRecupero(accountDaSalvare, accountRequestDTO.getChiaveRecupero(),
+        chiaviService.applicaRecupero(account, accountRequestDTO.getChiaveRecupero(),
                 accountRequestDTO.getChiaveVaultRecupero());
-        accountDaSalvare.setCreazioneAccount(LocalDate.now());
+        return account;
+    }
 
-        Account accountSalvato = accountRepository.save(accountDaSalvare);
-        return accountMapper.toDTO(accountSalvato);
+    private static void controllaUsername (String username) {
+        if (username == null || username.isBlank()) {
+            throw new RichiestaErrataCampiNonInseritiException("Username non può essere nullo o vuoto");
+        }
+        if (username.strip().length() > MAX_USERNAME) {
+            throw new RichiestaErrataCampiNonInseritiException(
+                    "Lo username può avere al massimo " + MAX_USERNAME + " caratteri");
+        }
     }
 
     // ---------------------- GET (OTTENERE IL SINGOLO ACCOUNT) ----------------------
@@ -84,6 +109,7 @@ public class AccountService {
                 .orElseThrow(() -> new AccountNonEsistenteException("Account con ID " + id + " non trovato"));
         passwordRepository.deleteByIdAccountId(id);
         avatarRepository.deleteById(id);
+        // Preferenze, codici di riserva, link e registro attività li cancella il database (a cascata).
         accountRepository.delete(account);
     }
 
@@ -98,7 +124,8 @@ public class AccountService {
                 .orElseThrow(() -> new AccountNonEsistenteException("Account con ID " + id + " non trovato"));
 
         if (accountRequestDTO.getUsername() != null && !accountRequestDTO.getUsername().isEmpty()) {
-            accountEsistente.setUsername(accountRequestDTO.getUsername());
+            controllaUsername(accountRequestDTO.getUsername());
+            accountEsistente.setUsername(accountRequestDTO.getUsername().strip());
         }
 
         // La password si cambia solo insieme alla chiave del vault (PUT /account/me/credenziali).
@@ -106,12 +133,14 @@ public class AccountService {
             throw new RichiestaErrataCampiNonInseritiException("La password non si cambia da qui");
         }
 
-        if (accountRequestDTO.getEmail() != null && !accountRequestDTO.getEmail().isEmpty()
-                && !accountRequestDTO.getEmail().equals(accountEsistente.getEmail())) {
-            if (accountRepository.existsByEmail(accountRequestDTO.getEmail())) {
-                throw new EmailGiaEsistenteException("Email " + accountRequestDTO.getEmail() + " già in uso");
+        // Con la verifica attiva l'email cambia solo dopo il link spedito al nuovo indirizzo.
+        String nuova = Indirizzo.normalizza(accountRequestDTO.getEmail());
+        if (!app.email().verifica() && !nuova.isEmpty() && !nuova.equals(accountEsistente.getEmail())) {
+            Indirizzo.richiedi(nuova);
+            if (accountRepository.existsByEmail(nuova)) {
+                throw new EmailGiaEsistenteException("Email " + nuova + " già in uso");
             }
-            accountEsistente.setEmail(accountRequestDTO.getEmail());
+            accountEsistente.setEmail(nuova);
         }
 
         Account accountAggiornato = accountRepository.save(accountEsistente);
@@ -121,23 +150,18 @@ public class AccountService {
     // ---------------------- QUALE ACCOUNT HA QUESTA EMAIL (PER IL REGISTRO DEGLI ACCESSI FALLITI) ----------------------
 
     public Long idPerEmail (String email) {
-        Account account = email == null ? null : accountRepository.findByEmail(email);
+        Account account = accountRepository.findByEmail(Indirizzo.normalizza(email));
         return account == null ? null : account.getId();
     }
 
     // true se la richiesta cambia l'email con cui si accede.
     public boolean cambiaEmail (Long id, AccountRequestDTO richiesta) {
-        return richiesta != null && richiesta.getEmail() != null && !richiesta.getEmail().isEmpty()
-                && !richiesta.getEmail().equals(getAccountDTOById(id).getEmail());
+        String nuova = richiesta == null ? "" : Indirizzo.normalizza(richiesta.getEmail());
+        return !nuova.isEmpty() && !nuova.equals(getAccountDTOById(id).getEmail());
     }
 
-    // ---------------------- CHECK (VERIFICA SE L'ACCOUNT ESISTE) ----------------------
-
     public boolean accountExistsByEmail (String email) {
-        if (email == null || email.isEmpty()) {
-            throw new RichiestaErrataCampiNonInseritiException("Email non può essere nulla o vuota");
-        }
-        return accountRepository.existsByEmail(email);
+        return accountRepository.existsByEmail(Indirizzo.normalizza(email));
     }
 
     // ---------------------- LOGIN (VERIFICA LE CREDENZIALI) ----------------------
@@ -147,7 +171,7 @@ public class AccountService {
             throw new RichiestaErrataCampiNonInseritiException("Email e password non possono essere nulle o vuote");
         }
 
-        Account account = accountRepository.findByEmail(email);
+        Account account = accountRepository.findByEmail(Indirizzo.normalizza(email));
 
         if (account == null) {
             // Stesso lavoro (Argon2 è lento di proposito) che faremmo con un account vero:

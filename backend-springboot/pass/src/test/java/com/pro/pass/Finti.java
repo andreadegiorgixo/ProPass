@@ -58,6 +58,7 @@ final class Finti {
 		richiesta.setChiaveVault(chiaveAvvolta());
 		richiesta.setChiaveRecupero(chiaveRecupero);
 		richiesta.setChiaveVaultRecupero(chiaveAvvolta());
+		richiesta.setAccettaTermini(true);
 		return richiesta;
 	}
 

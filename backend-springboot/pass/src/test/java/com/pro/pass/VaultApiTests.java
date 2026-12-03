@@ -62,10 +62,10 @@ class VaultApiTests {
 	void conservaIBlocchiCifratiCosiComeArrivano() throws Exception {
 		NuovaVoceDTO nuova = Finti.voce();
 
-		mvc.perform(come(post("/password"), accountId).contentType(MediaType.APPLICATION_JSON).content(Finti.json(nuova)))
+		mvc.perform(come(post("/api/password"), accountId).contentType(MediaType.APPLICATION_JSON).content(Finti.json(nuova)))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.versione").value(0));
-		mvc.perform(come(get("/password"), accountId))
+		mvc.perform(come(get("/api/password"), accountId))
 				.andExpect(jsonPath("$.length()").value(1))
 				.andExpect(jsonPath("$[0].uid").value(nuova.uid()))
 				.andExpect(jsonPath("$[0].dati.iv").value(nuova.dati().iv()))
@@ -114,12 +114,12 @@ class VaultApiTests {
 		Long id = passwordService.crea(accountId, Finti.voce()).id();
 		String corpo = Finti.json(new ModificaVoceDTO(null, Finti.sigillo(), 0L));
 
-		mvc.perform(come(put("/password/" + id), accountId).contentType(MediaType.APPLICATION_JSON).content(corpo))
+		mvc.perform(come(put("/api/password/" + id), accountId).contentType(MediaType.APPLICATION_JSON).content(corpo))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.versione").value(1));
-		mvc.perform(come(put("/password/" + id), accountId).contentType(MediaType.APPLICATION_JSON).content(corpo))
+		mvc.perform(come(put("/api/password/" + id), accountId).contentType(MediaType.APPLICATION_JSON).content(corpo))
 				.andExpect(status().isConflict());
-		mvc.perform(come(put("/password/" + id), accountId).contentType(MediaType.APPLICATION_JSON)
+		mvc.perform(come(put("/api/password/" + id), accountId).contentType(MediaType.APPLICATION_JSON)
 				.content(Finti.json(new ModificaVoceDTO(null, Finti.sigillo(), null))))
 				.andExpect(status().isBadRequest());
 	}
@@ -139,7 +139,7 @@ class VaultApiTests {
 				.extracting(VoceDTO::dati).containsExactly(esistente.dati());
 
 		Sigillo aggiornati = Finti.sigillo();
-		mvc.perform(come(post("/password/importazione"), accountId).contentType(MediaType.APPLICATION_JSON)
+		mvc.perform(come(post("/api/password/importazione"), accountId).contentType(MediaType.APPLICATION_JSON)
 				.content(Finti.json(new ImportazioneDTO(List.of(Finti.voce(), Finti.voce()),
 						List.of(new ModificaVoceDTO(esistente.id(), aggiornati, 0L))))))
 				.andExpect(status().isOk())
@@ -163,14 +163,14 @@ class VaultApiTests {
 	void eliminareSpostaNelCestinoDaCuiSiPuoRipristinare() throws Exception {
 		Long id = passwordService.crea(accountId, Finti.voce()).id();
 
-		mvc.perform(come(delete("/password/" + id), accountId)).andExpect(status().isOk());
-		mvc.perform(come(get("/password"), accountId)).andExpect(jsonPath("$.length()").value(0));
-		mvc.perform(come(get("/password/cestino"), accountId))
+		mvc.perform(come(delete("/api/password/" + id), accountId)).andExpect(status().isOk());
+		mvc.perform(come(get("/api/password"), accountId)).andExpect(jsonPath("$.length()").value(0));
+		mvc.perform(come(get("/api/password/cestino"), accountId))
 				.andExpect(jsonPath("$[0].id").value(id))
 				.andExpect(jsonPath("$[0].eliminataIl").exists());
 
-		mvc.perform(come(post("/password/cestino/" + id + "/ripristino"), accountId)).andExpect(status().isOk());
-		mvc.perform(come(get("/password"), accountId)).andExpect(jsonPath("$.length()").value(1));
+		mvc.perform(come(post("/api/password/cestino/" + id + "/ripristino"), accountId)).andExpect(status().isOk());
+		mvc.perform(come(get("/api/password"), accountId)).andExpect(jsonPath("$.length()").value(1));
 	}
 
 	@Test
@@ -179,14 +179,14 @@ class VaultApiTests {
 		Long estraneo = creaAccount();
 		String corpo = Finti.json(new ModificaVoceDTO(null, Finti.sigillo(), 0L));
 
-		mvc.perform(come(get("/password"), estraneo)).andExpect(jsonPath("$.length()").value(0));
-		mvc.perform(come(put("/password/" + id), estraneo).contentType(MediaType.APPLICATION_JSON).content(corpo))
+		mvc.perform(come(get("/api/password"), estraneo)).andExpect(jsonPath("$.length()").value(0));
+		mvc.perform(come(put("/api/password/" + id), estraneo).contentType(MediaType.APPLICATION_JSON).content(corpo))
 				.andExpect(status().isNotFound());
-		mvc.perform(come(delete("/password/" + id), estraneo)).andExpect(status().isNotFound());
+		mvc.perform(come(delete("/api/password/" + id), estraneo)).andExpect(status().isNotFound());
 		passwordService.sposta(accountId, id);
-		mvc.perform(come(post("/password/cestino/" + id + "/ripristino"), estraneo)).andExpect(status().isNotFound());
-		mvc.perform(come(delete("/password/cestino/" + id), estraneo)).andExpect(status().isNotFound());
-		mvc.perform(come(delete("/password/cestino"), estraneo)).andExpect(status().isOk());
+		mvc.perform(come(post("/api/password/cestino/" + id + "/ripristino"), estraneo)).andExpect(status().isNotFound());
+		mvc.perform(come(delete("/api/password/cestino/" + id), estraneo)).andExpect(status().isNotFound());
+		mvc.perform(come(delete("/api/password/cestino"), estraneo)).andExpect(status().isOk());
 		assertThat(passwordService.cestino(accountId)).hasSize(1);
 	}
 
@@ -217,7 +217,7 @@ class VaultApiTests {
 	@Test
 	void lEsportazioneRichiedeLaPasswordEDopoCinqueErroriSiBlocca() throws Exception {
 		mvc.perform(esporta(Finti.chiave(1))).andExpect(status().isOk());
-		mvc.perform(come(get("/account/me/attivita"), accountId))
+		mvc.perform(come(get("/api/account/me/attivita"), accountId))
 				.andExpect(jsonPath("$[0].tipo").value("ESPORTAZIONE"));
 		for (int i = 0; i < 5; i++) {
 			mvc.perform(esporta("sbagliata")).andExpect(status().isForbidden());
@@ -227,8 +227,8 @@ class VaultApiTests {
 
 	@Test
 	void senzaSessioneOSenzaCsrfNonSiPassa() throws Exception {
-		mvc.perform(get("/password")).andExpect(status().isUnauthorized());
-		mvc.perform(post("/password").with(utente(accountId)).contentType(MediaType.APPLICATION_JSON)
+		mvc.perform(get("/api/password")).andExpect(status().isUnauthorized());
+		mvc.perform(post("/api/password").with(utente(accountId)).contentType(MediaType.APPLICATION_JSON)
 				.content(Finti.json(Finti.voce()))).andExpect(status().isForbidden());
 	}
 
@@ -237,7 +237,7 @@ class VaultApiTests {
 	}
 
 	private MockHttpServletRequestBuilder esporta(String chiaveAccesso) {
-		return come(post("/account/me/esportazione"), accountId).contentType(MediaType.APPLICATION_JSON)
+		return come(post("/api/account/me/esportazione"), accountId).contentType(MediaType.APPLICATION_JSON)
 				.content("{\"password\":\"" + chiaveAccesso + "\"}");
 	}
 

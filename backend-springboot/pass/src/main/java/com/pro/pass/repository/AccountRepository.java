@@ -16,4 +16,10 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
     @Query ("update Account a set a.totpUltimoPasso = :passo "
             + "where a.id = :id and (a.totpUltimoPasso is null or a.totpUltimoPasso < :passo)")
     int avanzaPassoTotp(@Param ("id") Long id, @Param ("passo") long passo);
+
+    // Un account mai confermato e senza più un link valido. Il database cancella anche ciò che gli appartiene.
+    @Modifying
+    @Query ("delete from Account a where a.emailVerificata = false and not exists "
+            + "(select t.id from TokenEmail t where t.accountId = a.id)")
+    void cancellaMaiConfermati();
 }

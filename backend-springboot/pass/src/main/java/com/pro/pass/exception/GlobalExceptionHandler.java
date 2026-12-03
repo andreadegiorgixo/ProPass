@@ -1,5 +1,7 @@
 package com.pro.pass.exception;
 
+import com.pro.pass.exception.AccountException.EmailDaVerificareException;
+import com.pro.pass.exception.AccountException.RegistrazioniChiuseException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -69,6 +71,19 @@ public class GlobalExceptionHandler {
         ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, e.getMessage());
         problema.setProperty("richiedeCodice", true);
         return problema;
+    }
+
+    // 403 con un segnale in più: il frontend offre di rispedire il link.
+    @ExceptionHandler(EmailDaVerificareException.class)
+    public ProblemDetail emailDaVerificare(EmailDaVerificareException e) {
+        ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, e.getMessage());
+        problema.setProperty("daVerificare", true);
+        return problema;
+    }
+
+    @ExceptionHandler(RegistrazioniChiuseException.class)
+    public ProblemDetail registrazioniChiuse(RegistrazioniChiuseException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, e.getMessage());
     }
 
     @ExceptionHandler(ImmagineNonValidaException.class)

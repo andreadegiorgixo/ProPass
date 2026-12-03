@@ -5,6 +5,7 @@
 .env
 .env.*
 !.env.example
+/deploy/env.produzione
 
 # Impostazioni locali dell'editor nella radice
 /.vscode/

@@ -1,5 +1,8 @@
 package com.pro.pass.controller;
 
+import com.pro.pass.service.AvvisiService;
+import com.pro.pass.service.Freno;
+import com.pro.pass.service.VerificaEmailService;
 import java.util.List;
 
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -52,6 +55,9 @@ public class AuthController {
     private final AttivitaService attivitaService;
     private final TentativiConfermaService tentativiConfermaService;
     private final ChiaviService chiaviService;
+    private final VerificaEmailService verificaEmailService;
+    private final AvvisiService avvisiService;
+    private final Freno freno;
     private final SecurityContextRepository securityContextRepository = new HttpSessionSecurityContextRepository();
 
     // ---------------------- LOGIN ----------------------
@@ -60,6 +66,10 @@ public class AuthController {
     public AccountDTO login(@RequestBody LoginRequestDTO loginRequest, HttpServletRequest request,
             HttpServletResponse response) {
         String email = loginRequest.getEmail();
+        String ip = Freno.indirizzo(request.getRemoteAddr());
+        // Oltre al limite per email e indirizzo, uno per indirizzo soltanto: chi prova una password
+        // su tante email diverse si ferma lo stesso.
+        freno.richiedi(Freno.Tipo.ACCESSO_IP, ip);
         tentativiAccessoService.registraTentativo(email, request.getRemoteAddr());
         AccountDTO account;
         try {
@@ -71,8 +81,12 @@ public class AuthController {
             }
             throw e;
         }
+        // La password è giusta: se l'indirizzo non è confermato serve il link spedito per email.
+        verificaEmailService.confermaAccesso(account.getId(), loginRequest.getTokenVerifica());
         secondoPassaggio(account.getId(), loginRequest.getCodice(), request);
         tentativiAccessoService.azzera(email, request.getRemoteAddr());
+        // Un accesso riuscito non consuma il limite di chi condivide lo stesso indirizzo.
+        freno.restituisci(Freno.Tipo.ACCESSO_IP, ip);
 
         apriSessione(account.getId(), request, response);
         attivitaService.registra(account.getId(), TipoAttivita.ACCESSO, request);
@@ -94,10 +108,20 @@ public class AuthController {
         sessioneRegistro.registra(accountId, request);
     }
 
+    // ---------------------- VERIFICA DELL'EMAIL ----------------------
+
+    // Risponde sempre allo stesso modo, che l'indirizzo esista o no.
+    @PostMapping ("/verifica/reinvia")
+    public void reinvia(@RequestBody PreloginDTO richiesta, HttpServletRequest request) {
+        freno.richiedi(Freno.Tipo.REINVIO_IP, Freno.indirizzo(request.getRemoteAddr()));
+        verificaEmailService.reinvia(richiesta.email());
+    }
+
     // ---------------------- CHIAVI ----------------------
 
     @PostMapping ("/prelogin")
-    public ParametriChiaveDTO prelogin(@RequestBody PreloginDTO richiesta) {
+    public ParametriChiaveDTO prelogin(@RequestBody PreloginDTO richiesta, HttpServletRequest request) {
+        freno.richiedi(Freno.Tipo.PRELOGIN_IP, Freno.indirizzo(request.getRemoteAddr()));
         return chiaviService.parametri(richiesta.email());
     }
 
@@ -110,6 +134,7 @@ public class AuthController {
 
     @PostMapping ("/recupero/inizia")
     public ChiaveRecuperoDTO iniziaRecupero(@RequestBody IniziaRecuperoDTO richiesta, HttpServletRequest request) {
+        freno.richiedi(Freno.Tipo.RECUPERO_IP, Freno.indirizzo(request.getRemoteAddr()));
         tentativiAccessoService.registraTentativo("recupero:" + richiesta.email(), request.getRemoteAddr());
         return new ChiaveRecuperoDTO(chiaviService.chiaveVaultDiRecupero(richiesta.email(), richiesta.chiaveRecupero()));
     }
@@ -118,6 +143,7 @@ public class AuthController {
     @PostMapping ("/recupero/completa")
     public AccountDTO completaRecupero(@RequestBody CompletaRecuperoDTO richiesta, HttpServletRequest request,
             HttpServletResponse response) {
+        freno.richiedi(Freno.Tipo.RECUPERO_IP, Freno.indirizzo(request.getRemoteAddr()));
         String contatore = "recupero:" + richiesta.email();
         tentativiAccessoService.registraTentativo(contatore, request.getRemoteAddr());
         Long accountId = chiaviService.verificaRecupero(richiesta.email(), richiesta.chiaveRecupero()).getId();
@@ -128,6 +154,7 @@ public class AuthController {
         sessioneRegistro.revocaAltre(accountId, null);
         apriSessione(accountId, request, response);
         attivitaService.registra(accountId, TipoAttivita.ACCESSO_RECUPERATO, request);
+        avvisiService.avvisa(accountId, "l'accesso è stato recuperato con la chiave di recupero");
         return accountService.getAccountDTOById(accountId);
     }
 

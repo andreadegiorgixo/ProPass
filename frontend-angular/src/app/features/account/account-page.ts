@@ -118,6 +118,13 @@ const PROFILE_MESSAGES = {
               </pp-field>
             }
 
+            @if (current.emailInAttesa) {
+              <pp-notice>
+                In attesa di conferma: {{ current.emailInAttesa }}. Apri il link che ti abbiamo
+                spedito a quell'indirizzo; fino ad allora accedi con quello attuale.
+              </pp-notice>
+            }
+
             <button
               ppButton
               class="action"
@@ -282,7 +289,11 @@ export class AccountPage {
             email: account.email,
             currentPassword: '',
           });
-          this.toast.success('Account aggiornato');
+          this.toast.success(
+            changes.email !== undefined && account.emailInAttesa
+              ? 'Controlla la nuova casella per confermare'
+              : 'Account aggiornato',
+          );
         },
         error: (error: unknown) => {
           if (errorStatus(error) === 403 && changes.email !== undefined) {

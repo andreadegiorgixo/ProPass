@@ -19,6 +19,15 @@ export class AuthApi {
     );
   }
 
+  /** Rispedisce il link di conferma. La risposta non dice se l'indirizzo esiste. */
+  resendVerification(email: string): Observable<void> {
+    return this.http.post<void>(
+      `${API_BASE}/auth/verifica/reinvia`,
+      { email },
+      { context: silentUnauthorized() },
+    );
+  }
+
   /** La chiave del vault avvolta. Si può leggere anche a sessione bloccata. */
   vaultKey(): Observable<VaultKeyDto> {
     return this.http.get<VaultKeyDto>(`${API_BASE}/auth/chiave`);

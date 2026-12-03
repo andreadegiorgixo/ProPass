@@ -1,11 +1,13 @@
 # ProPass
 
 Gestore di password costruito come progetto di studio full stack: **Spring Boot** +
-**MySQL** (in Docker) + **Angular**. Il vault si cifra e si decifra **solo nel browser**:
+**PostgreSQL** + **Angular**. Il vault si cifra e si decifra **solo nel browser**:
 il server conserva blocchi che non sa leggere.
 
 > **Progetto didattico.** La cifratura non è stata sottoposta a revisione indipendente:
 > prima di affidargli password vere, tienine una copia altrove.
+
+Per metterlo in rete: [**guida alla pubblicazione**](docs/PUBBLICAZIONE.md) (Supabase + Fly.io).
 
 ## Cosa fa
 
@@ -19,24 +21,30 @@ il server conserva blocchi che non sa leggere.
 - Account: verifica in due passaggi (TOTP e codici di riserva), dispositivi collegati,
   registro attività, immagine del profilo.
 - [Importazione ed esportazione](#importare-ed-esportare): Excel, CSV e backup cifrato.
+- Servizio pubblico: verifica dell'email, avvisi di sicurezza per posta, limiti contro gli
+  abusi, informativa sulla privacy e termini.
 
 ## Stack
 
 | Livello | Tecnologie |
 |---|---|
-| Backend | Java 21, Spring Boot 4 (milestone `4.2.0-M2`), Spring Security, Spring Data JPA, MapStruct, Lombok |
+| Backend | Java 21, Spring Boot 4.2, Spring Security, Spring Data JPA, MapStruct, Lombok |
 | Cifratura nel browser | Web Crypto (AES-256-GCM, HKDF-SHA-256), Argon2id con `hash-wasm` |
 | Fogli di calcolo (nel browser) | `read-excel-file`, `write-excel-file`, lettore CSV interno |
-| Database | MySQL 8.4 in Docker, schema versionato con Flyway |
+| Database | PostgreSQL 17 (in Docker in locale, Supabase in produzione), schema versionato con Flyway |
 | Frontend | Angular 22 (standalone, zoneless), TypeScript, Vitest |
-| Test backend | Testcontainers (MySQL) |
+| Test backend | Testcontainers (PostgreSQL) |
+| Pubblicazione | Un'immagine Docker con frontend e backend, Fly.io, GitHub Actions per i controlli |
 
 ## Struttura del repository
 
 ```
 backend-springboot/pass/   API REST (Maven wrapper incluso)
-  docker/                  MySQL in Docker per lo sviluppo locale
+  docker/                  PostgreSQL (e posta finta) in Docker per lo sviluppo
 frontend-angular/          interfaccia web
+deploy/                    script del database e modello delle impostazioni di produzione
+docs/PUBBLICAZIONE.md      guida alla pubblicazione e alla gestione
+Dockerfile, fly.toml       immagine e rilascio
 ```
 
 Il backend è organizzato a livelli: `controller` → `service` → `repository`, con
@@ -50,23 +58,24 @@ Servono Docker, Java 21 e Node.js (versione LTS recente).
 
 ```bash
 cd backend-springboot/pass/docker
-cp .env.example .env          # scegli utente e password
+cp .env.example .env          # scegli POSTGRES_PASSWORD
 docker compose up -d          # attendi lo stato "healthy"
 ```
 
-Database e utente applicativo vengono creati al primo avvio. Per collegarti con MySQL
-Workbench vedi [`backend-springboot/pass/docker/README.md`](backend-springboot/pass/docker/README.md).
+Vedi [`backend-springboot/pass/docker/README.md`](backend-springboot/pass/docker/README.md),
+anche per la posta finta con cui provare la verifica dell'email.
 
 **2. Backend** (porta 8080)
 
 ```bash
 cd backend-springboot/pass
-cp .env.example .env          # DB_USERNAME e DB_PASSWORD = MYSQL_USER e MYSQL_PASSWORD,
+cp .env.example .env          # DATABASE_*: gli stessi di docker/.env,
                               # APP_ENCRYPTION_KEY = openssl rand -base64 32
 ./mvnw spring-boot:run
 ```
 
-Lo schema delle tabelle viene creato da Flyway al primo avvio.
+Lo schema delle tabelle viene creato da Flyway al primo avvio. In locale la verifica
+dell'email è spenta.
 
 **3. Frontend** (porta 3000)
 
@@ -79,20 +88,10 @@ npm start
 Apri <http://localhost:3000>. Le chiamate a `/api/*` sono inoltrate al backend
 dal proxy di sviluppo.
 
-## Passare alla cifratura nel browser
+## Arrivare dalla versione con MySQL
 
-Chi aveva già dati salvati con la versione precedente li converte una volta sola. **La
-conversione non si può annullare**: prima fai una copia del database.
-
-```bash
-docker exec propass-mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysqldump -u"$MYSQL_USER" \
-  --single-transaction --no-tablespaces "$MYSQL_DATABASE"' > ~/propass-dump.sql
-```
-
-Poi avvia il backend (Flyway aggiorna lo schema), accedi con la password di sempre e segui
-la pagina che si apre: scegli la password principale, salva la chiave di recupero e
-conferma. Il file del dump contiene i dati vecchi: conservalo con cura ed eliminalo quando
-non serve più. Per leggerlo serve anche la `APP_ENCRYPTION_KEY` di `.env`.
+Le versioni fino al commit `8cb5c77` usavano MySQL. I dati si portano con un backup cifrato:
+vedi [Spostare i tuoi dati](docs/PUBBLICAZIONE.md#spostare-i-tuoi-dati-dalla-versione-con-mysql).
 
 ## Importare ed esportare
 
@@ -115,9 +114,15 @@ scaricare in un report senza password.
 
 ## API
 
+Tutti i percorsi stanno sotto `/api`. La documentazione interattiva (Swagger) è spenta: in
+locale si accende con `APP_API_DOCS=true`.
+
 | Metodo | Percorso | Descrizione |
 |---|---|---|
+| `GET` | `/info` | registrazioni aperte, titolare del servizio |
 | `POST` | `/account` | registrazione (chiave di accesso e chiavi avvolte) |
+| `POST` | `/auth/verifica/reinvia` | nuovo link di verifica dell'email |
+| `POST` | `/account/me/email/conferma` | conferma di un nuovo indirizzo |
 | `POST` | `/auth/prelogin`, `/auth/login` | parametri di derivazione, accesso |
 | `GET` | `/auth/chiave` | chiave del vault avvolta |
 | `POST` | `/auth/blocca`, `/auth/sblocca` | blocco della sessione |
@@ -145,6 +150,9 @@ Ogni operazione sul vault lavora solo sui dati dell'account in sessione.
   conservata avvolta con la password principale e con la chiave di recupero.
 - Sessione lato server con cookie, protezione **CSRF**, limite ai tentativi, blocco
   applicato anche dal server.
+- In produzione: cookie `__Host-`, HSTS e **Content Security Policy** restrittiva, limiti per
+  indirizzo e per account, database in uno schema separato con un utente a privilegi minimi.
+- Per segnalare una falla: [`SECURITY.md`](SECURITY.md).
 - Nessun segreto nel repository: credenziali e chiavi in file `.env` ignorati da git.
 
 ## Limiti noti
@@ -155,5 +163,6 @@ Ogni operazione sul vault lavora solo sui dati dell'account in sessione.
 - Il segreto della verifica in due passaggi resta cifrato dal server (`APP_ENCRYPTION_KEY`).
 - Le sessioni sono in memoria: dopo un riavvio del backend si rientra.
 - Date di creazione, numero di voci e dimensione dei blocchi restano visibili al server.
-- Il backend usa una versione milestone di Spring Boot e il frontend una dipendenza
-  (`lucide-angular`) tenuta con un `overrides` in `package.json`.
+- Funziona su **una sola istanza** (sessioni e limiti in memoria).
+- Il frontend ha una dipendenza (`lucide-angular`) tenuta con un `overrides` in
+  `package.json`.

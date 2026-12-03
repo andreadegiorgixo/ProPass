@@ -10,7 +10,12 @@ import { KeyService } from '../crypto/key-service';
 import { VaultKeyring } from '../crypto/vault-keyring';
 import { MalformedRecoveryKeyError, SessionService } from './session-service';
 
-const CREDENTIALS = { username: 'mario.rossi', email: ACCOUNT.email, password: 'una-password-1' };
+const CREDENTIALS = {
+  username: 'mario.rossi',
+  email: ACCOUNT.email,
+  password: 'una-password-1',
+  accettaTermini: true,
+};
 
 describe('SessionService', () => {
   let session: SessionService;
@@ -95,7 +100,7 @@ describe('SessionService', () => {
       const body = registration.request.body;
       expect(JSON.stringify(body)).not.toContain(CREDENTIALS.password);
       expect(body).toMatchObject({ username: CREDENTIALS.username, email: CREDENTIALS.email });
-      registration.flush(ACCOUNT);
+      registration.flush({ daVerificare: false });
 
       const login = await next('/api/auth/login');
       expect(login.request.body).toEqual({ email: CREDENTIALS.email, password: body.password });
@@ -110,10 +115,19 @@ describe('SessionService', () => {
 
     it("se l'accesso automatico fallisce la chiave di recupero arriva lo stesso", async () => {
       const result = firstValueFrom(session.register(CREDENTIALS));
-      (await next('/api/account')).flush(ACCOUNT);
+      (await next('/api/account')).flush({ daVerificare: false });
       (await next('/api/auth/login')).flush('', { status: 500, statusText: 'Server Error' });
 
       await expect(result).resolves.toMatchObject({ signedIn: false });
+      expect(session.isAuthenticated()).toBe(false);
+    });
+
+    it("con la verifica dell'email non tenta l'accesso", async () => {
+      const result = firstValueFrom(session.register(CREDENTIALS));
+      (await next('/api/account')).flush({ daVerificare: true });
+
+      await expect(result).resolves.toMatchObject({ needsEmailCheck: true, signedIn: false });
+      http.expectNone('/api/auth/login');
       expect(session.isAuthenticated()).toBe(false);
     });
 

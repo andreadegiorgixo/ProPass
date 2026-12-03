@@ -54,7 +54,7 @@ class AvatarApiTests {
 
 	@Test
 	void unNuovoAccountHaAvatarBiancoSenzaFoto() throws Exception {
-		mvc.perform(get("/account/me").with(utente()))
+		mvc.perform(get("/api/account/me").with(utente()))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.avatarColore").value("#ffffff"))
 				.andExpect(jsonPath("$.avatarVersione").isEmpty());
@@ -65,7 +65,7 @@ class AvatarApiTests {
 		mvc.perform(colore("#E4F45E"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.avatarColore").value("#e4f45e"));
-		mvc.perform(get("/account/me").with(utente()))
+		mvc.perform(get("/api/account/me").with(utente()))
 				.andExpect(jsonPath("$.avatarColore").value("#e4f45e"));
 	}
 
@@ -82,7 +82,7 @@ class AvatarApiTests {
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.avatarVersione").isNumber());
 
-		byte[] salvata = mvc.perform(get("/account/me/avatar/immagine").with(utente()))
+		byte[] salvata = mvc.perform(get("/api/account/me/avatar/immagine").with(utente()))
 				.andExpect(status().isOk())
 				.andExpect(content().contentType(MediaType.IMAGE_PNG))
 				.andExpect(header().exists("ETag"))
@@ -96,10 +96,10 @@ class AvatarApiTests {
 		assertThat(ImageIO.read(new ByteArrayInputStream(avatarRepository.findById(accountId).orElseThrow()
 				.getImmagine())).getWidth()).isEqualTo(80);
 
-		mvc.perform(delete("/account/me/avatar/immagine").with(utente()).with(csrf()))
+		mvc.perform(delete("/api/account/me/avatar/immagine").with(utente()).with(csrf()))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.avatarVersione").isEmpty());
-		mvc.perform(get("/account/me/avatar/immagine").with(utente()))
+		mvc.perform(get("/api/account/me/avatar/immagine").with(utente()))
 				.andExpect(status().isNotFound());
 	}
 
@@ -125,8 +125,8 @@ class AvatarApiTests {
 
 	@Test
 	void senzaSessioneOSenzaCsrfNonSiEntra() throws Exception {
-		mvc.perform(get("/account/me/avatar/immagine")).andExpect(status().isUnauthorized());
-		mvc.perform(delete("/account/me/avatar/immagine").with(utente())).andExpect(status().isForbidden());
+		mvc.perform(get("/api/account/me/avatar/immagine")).andExpect(status().isUnauthorized());
+		mvc.perform(delete("/api/account/me/avatar/immagine").with(utente())).andExpect(status().isForbidden());
 	}
 
 	@Test
@@ -143,13 +143,13 @@ class AvatarApiTests {
 	}
 
 	private org.springframework.test.web.servlet.RequestBuilder colore(String valore) {
-		return put("/account/me/avatar/colore").with(utente()).with(csrf())
+		return put("/api/account/me/avatar/colore").with(utente()).with(csrf())
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("{\"colore\":\"" + valore + "\"}");
 	}
 
 	private org.springframework.test.web.servlet.RequestBuilder carica(byte[] contenuto) {
-		return multipart(HttpMethod.PUT, "/account/me/avatar/immagine")
+		return multipart(HttpMethod.PUT, "/api/account/me/avatar/immagine")
 				.file(new MockMultipartFile("file", "foto.png", "image/png", contenuto))
 				.with(utente()).with(csrf());
 	}

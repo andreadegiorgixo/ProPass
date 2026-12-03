@@ -1,5 +1,6 @@
 package com.pro.pass.service;
 
+import com.pro.pass.config.ImpostazioniApp;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
@@ -41,6 +42,11 @@ public class SessioneRegistro implements HttpSessionListener {
     }
 
     private final Map<String, Voce> voci = new ConcurrentHashMap<>();
+    private final ImpostazioniApp app;
+
+    public SessioneRegistro(ImpostazioniApp app) {
+        this.app = app;
+    }
 
     public void registra(Long accountId, HttpServletRequest richiesta) {
         HttpSession sessione = richiesta.getSession();
@@ -49,6 +55,17 @@ public class SessioneRegistro implements HttpSessionListener {
         String id = UUID.randomUUID().toString();
         sessione.setAttribute(ATTRIBUTO, id);
         voci.put(id, new Voce(accountId, sessione, Provenienza.browser(richiesta), Provenienza.ip(richiesta)));
+        chiudiInEccesso(accountId);
+    }
+
+    // Oltre il massimo si chiudono quelle ferme da più tempo.
+    private void chiudiInEccesso(Long accountId) {
+        voci.entrySet().stream()
+                .filter(e -> e.getValue().accountId.equals(accountId))
+                .sorted(Comparator.comparing((Map.Entry<String, Voce> e) -> e.getValue().ultimoUso).reversed())
+                .skip(app.limiti().sessioniPerAccount())
+                .toList()
+                .forEach(e -> chiudi(e.getKey(), e.getValue()));
     }
 
     // ---------------------- BLOCCO ----------------------
@@ -77,6 +94,10 @@ public class SessioneRegistro implements HttpSessionListener {
         }
         Voce voce = voci.get(id);
         if (voce == null) {
+            return false;
+        }
+        // Anche una sessione sempre in uso, a un certo punto, deve rifare l'accesso.
+        if (voce.creata.plus(app.limiti().durataSessione()).isBefore(Instant.now())) {
             return false;
         }
         voce.ultimoUso = Instant.now();

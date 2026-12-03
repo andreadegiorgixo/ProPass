@@ -20,8 +20,10 @@ import { VaultKeyring } from '../crypto/vault-keyring';
 export interface Registration {
   /** Da mostrare subito: dopo non la si può più rileggere. */
   recoveryKey: string;
-  /** false: l'account c'è, ma l'accesso automatico non è riuscito. */
+  /** false: l'account c'è, ma l'accesso automatico non è riuscito (o va prima confermata l'email). */
   signedIn: boolean;
+  /** true: si entra solo dopo aver aperto il link spedito per email. */
+  needsEmailCheck: boolean;
 }
 
 /** Ciò che resta in memoria tra i due passi del recupero. */
@@ -111,31 +113,35 @@ export class SessionService {
     });
   }
 
-  /** Crea le chiavi, registra l'account e apre subito la sessione. */
-  register(input: AccountInput): Observable<Registration> {
+  /** Crea le chiavi, registra l'account e, se non serve confermare l'email, apre la sessione. */
+  register(input: AccountInput & { accettaTermini: boolean }): Observable<Registration> {
     return task(async () => {
       const vaultKey = this.keys.newVaultKey();
       try {
         const credentials = await this.keys.createCredentials(input.password, vaultKey);
         const recovery = await this.keys.createRecovery(vaultKey);
-        await firstValueFrom(
+        const { daVerificare } = await firstValueFrom(
           this.accountApi.register({
             username: input.username,
             email: input.email,
             ...credentials,
             chiaveRecupero: recovery.chiaveRecupero,
             chiaveVaultRecupero: recovery.chiaveVaultRecupero,
+            accettaTermini: input.accettaTermini,
           }),
         );
+        if (daVerificare) {
+          return { recoveryKey: recovery.display, signedIn: false, needsEmailCheck: true };
+        }
         try {
           const account = await firstValueFrom(
             this.authApi.login({ email: input.email, password: credentials.password }),
           );
           await this.keyring.open(vaultKey);
           this.signIn(account);
-          return { recoveryKey: recovery.display, signedIn: true };
+          return { recoveryKey: recovery.display, signedIn: true, needsEmailCheck: false };
         } catch {
-          return { recoveryKey: recovery.display, signedIn: false };
+          return { recoveryKey: recovery.display, signedIn: false, needsEmailCheck: false };
         }
       } finally {
         vaultKey.fill(0);
@@ -287,6 +293,11 @@ export class SessionService {
       this.current.set(account);
       return account;
     });
+  }
+
+  /** Conferma il nuovo indirizzo con il token del link ricevuto. */
+  confirmEmail(token: string): Observable<AccountDto> {
+    return this.accountApi.confirmEmail(token).pipe(tap((account) => this.refresh(account)));
   }
 
   updateAvatarColor(color: string): Observable<AccountDto> {

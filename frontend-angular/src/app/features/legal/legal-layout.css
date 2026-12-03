@@ -1,0 +1,58 @@
+:host {
+  display: block;
+  min-height: 100dvh;
+}
+
+.bar {
+  padding: var(--space-5) var(--gutter);
+  background: var(--color-primary);
+}
+
+.bar a {
+  display: inline-block;
+  text-decoration: none;
+}
+
+main {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: var(--space-10) var(--gutter) var(--space-16);
+  outline: none;
+  overflow-wrap: anywhere;
+}
+
+.title {
+  font-size: var(--text-page);
+}
+
+.version {
+  margin-top: var(--space-2);
+  color: var(--color-text-muted);
+}
+
+/* Il testo arriva dalla pagina: gli stili devono raggiungerlo. */
+main ::ng-deep h2 {
+  margin-top: var(--space-8);
+  font-size: var(--text-24);
+}
+
+main ::ng-deep p,
+main ::ng-deep ul {
+  margin-top: var(--space-4);
+}
+
+main ::ng-deep ul {
+  padding-left: 1.25rem;
+}
+
+main ::ng-deep li + li {
+  margin-top: var(--space-2);
+}
+
+main ::ng-deep a {
+  color: var(--color-primary-text);
+}
+
+.links {
+  margin-top: var(--space-12);
+}

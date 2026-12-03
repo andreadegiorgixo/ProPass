@@ -22,4 +22,6 @@ public class AccountDTO {
     private Long avatarVersione;
     // false = account da convertire alla cifratura nel browser.
     private boolean cifrato;
+    // Nuovo indirizzo ancora da confermare, se c'è.
+    private String emailInAttesa;
 }

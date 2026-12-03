@@ -1,0 +1,19 @@
+# Aggiornamenti delle dipendenze proposti come pull request.
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /backend-springboot/pass
+    schedule:
+      interval: weekly
+  - package-ecosystem: npm
+    directory: /frontend-angular
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

@@ -30,13 +30,19 @@ public class SessioneFiltro extends OncePerRequestFilter {
 
     // Da bloccati si può solo sapere chi si è (con la propria foto), sbloccare, rientrare o uscire.
     private static final Set<String> DA_BLOCCATA = Set.of(
-            "GET /account/me", "GET /account/me/avatar/immagine",
-            "GET /auth/chiave", "POST /auth/sblocca", "POST /auth/blocca", "POST /auth/logout",
-            "POST /auth/prelogin", "POST /auth/login", "POST /auth/recupero/inizia", "POST /auth/recupero/completa");
+            "GET /api/info", "GET /api/account/me", "GET /api/account/me/avatar/immagine",
+            "GET /api/auth/chiave", "POST /api/auth/sblocca", "POST /api/auth/blocca", "POST /api/auth/logout",
+            "POST /api/auth/prelogin", "POST /api/auth/login", "POST /api/auth/recupero/inizia",
+            "POST /api/auth/recupero/completa", "POST /api/auth/verifica/reinvia");
 
     private static boolean permessaDaBloccata(HttpServletRequest request) {
-        String percorso = request.getRequestURI().substring(request.getContextPath().length());
-        return DA_BLOCCATA.contains(request.getMethod() + " " + percorso);
+        return DA_BLOCCATA.contains(request.getMethod() + " " + FiltroRichieste.percorso(request));
+    }
+
+    // Il blocco riguarda i dati: le pagine del frontend si devono poter ricaricare.
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        return !FiltroRichieste.percorso(request).startsWith(WebConfig.API + "/");
     }
 
     @Override

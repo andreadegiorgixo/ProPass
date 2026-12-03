@@ -47,3 +47,12 @@ export function needsSecondFactor(error: unknown): boolean {
     (error.error as { richiedeCodice?: unknown } | null)?.richiedeCodice === true
   );
 }
+
+/** La password è giusta ma l'indirizzo email non è ancora confermato. */
+export function needsEmailCheck(error: unknown): boolean {
+  return (
+    error instanceof HttpErrorResponse &&
+    error.status === 403 &&
+    (error.error as { daVerificare?: unknown } | null)?.daVerificare === true
+  );
+}

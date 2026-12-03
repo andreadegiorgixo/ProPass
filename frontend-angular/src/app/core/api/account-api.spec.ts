@@ -32,13 +32,14 @@ describe('AccountApi', () => {
       chiaveVault: sealed,
       chiaveRecupero: 'chiave-di-recupero',
       chiaveVaultRecupero: sealed,
+      accettaTermini: true,
     };
     api.register(input).subscribe();
 
     const request = http.expectOne('/api/account');
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual(input);
-    request.flush(ACCOUNT);
+    request.flush({ daVerificare: false });
   });
 
   it('me: GET /api/account/me, con il 401 segnato come atteso', () => {

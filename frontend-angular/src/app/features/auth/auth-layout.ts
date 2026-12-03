@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 
+import { LegalLinks } from '../../shared/ui/legal-links';
 import { Logo } from '../../shared/ui/logo';
 
 /**
@@ -11,7 +12,7 @@ import { Logo } from '../../shared/ui/logo';
  */
 @Component({
   selector: 'pp-auth-layout',
-  imports: [RouterOutlet, Logo],
+  imports: [RouterOutlet, Logo, LegalLinks],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -83,6 +84,10 @@ import { Logo } from '../../shared/ui/logo';
       margin: 0 auto;
     }
 
+    .legal {
+      margin-top: var(--space-12);
+    }
+
     @media (min-width: 56rem) {
       :host {
         grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
@@ -118,6 +123,7 @@ import { Logo } from '../../shared/ui/logo';
     <main id="main" tabindex="-1">
       <div class="panel">
         <router-outlet />
+        <pp-legal-links class="legal" />
       </div>
     </main>
   `,

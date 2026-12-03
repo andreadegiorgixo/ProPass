@@ -57,35 +57,35 @@ class SicurezzaApiTests {
 	@Test
 	void cambiarePasswordOEmailRichiedeQuellaAttuale() throws Exception {
 		String nuova = Finti.chiave(2);
-		mvc.perform(json(put("/account/me"), "{\"password\":\"" + nuova + "\",\"passwordAttuale\":\"" + PASSWORD + "\"}"))
+		mvc.perform(json(put("/api/account/me"), "{\"password\":\"" + nuova + "\",\"passwordAttuale\":\"" + PASSWORD + "\"}"))
 				.andExpect(status().isBadRequest());
-		mvc.perform(json(put("/account/me"), "{\"email\":\"altra-" + email + "\",\"passwordAttuale\":\"sbagliata\"}"))
+		mvc.perform(json(put("/api/account/me"), "{\"email\":\"altra-" + email + "\",\"passwordAttuale\":\"sbagliata\"}"))
 				.andExpect(status().isForbidden());
-		mvc.perform(json(put("/account/me"), "{\"username\":\"luigi\"}")).andExpect(status().isOk());
-		mvc.perform(json(put("/account/me"), "{\"email\":\"altra-" + email + "\",\"passwordAttuale\":\"" + PASSWORD + "\"}"))
+		mvc.perform(json(put("/api/account/me"), "{\"username\":\"luigi\"}")).andExpect(status().isOk());
+		mvc.perform(json(put("/api/account/me"), "{\"email\":\"altra-" + email + "\",\"passwordAttuale\":\"" + PASSWORD + "\"}"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.email").value("altra-" + email));
 	}
 
 	@Test
 	void eliminareLAccountRichiedePasswordEParola() throws Exception {
-		mvc.perform(json(delete("/account/me"), "{\"password\":\"" + PASSWORD + "\",\"conferma\":\"elimina\"}"))
+		mvc.perform(json(delete("/api/account/me"), "{\"password\":\"" + PASSWORD + "\",\"conferma\":\"elimina\"}"))
 				.andExpect(status().isBadRequest());
-		mvc.perform(json(delete("/account/me"), "{\"password\":\"no\",\"conferma\":\"ELIMINA\"}"))
+		mvc.perform(json(delete("/api/account/me"), "{\"password\":\"no\",\"conferma\":\"ELIMINA\"}"))
 				.andExpect(status().isForbidden());
-		mvc.perform(json(delete("/account/me"), "{\"password\":\"" + PASSWORD + "\",\"conferma\":\"ELIMINA\"}"))
+		mvc.perform(json(delete("/api/account/me"), "{\"password\":\"" + PASSWORD + "\",\"conferma\":\"ELIMINA\"}"))
 				.andExpect(status().isOk());
 		assertThat(accountService.accountExistsByEmail(email)).isFalse();
 	}
 
 	@Test
 	void conLaVerificaInDuePassaggiServeIlCodiceEUnCodiceDiRiservaValeUnaVolta() throws Exception {
-		mvc.perform(json(post("/account/me/2fa/prepara"), "{\"password\":\"sbagliata\"}")).andExpect(status().isForbidden());
-		String corpo = mvc.perform(json(post("/account/me/2fa/prepara"), "{\"password\":\"" + PASSWORD + "\"}"))
+		mvc.perform(json(post("/api/account/me/2fa/prepara"), "{\"password\":\"sbagliata\"}")).andExpect(status().isForbidden());
+		String corpo = mvc.perform(json(post("/api/account/me/2fa/prepara"), "{\"password\":\"" + PASSWORD + "\"}"))
 				.andReturn().getResponse().getContentAsString();
 		String segreto = JsonPath.read(corpo, "$.segreto");
-		mvc.perform(json(post("/account/me/2fa/attiva"), "{\"codice\":\"000000x\"}")).andExpect(status().isBadRequest());
-		String attivazione = mvc.perform(json(post("/account/me/2fa/attiva"), "{\"codice\":\"" + totp(segreto, 0) + "\"}"))
+		mvc.perform(json(post("/api/account/me/2fa/attiva"), "{\"codice\":\"000000x\"}")).andExpect(status().isBadRequest());
+		String attivazione = mvc.perform(json(post("/api/account/me/2fa/attiva"), "{\"codice\":\"" + totp(segreto, 0) + "\"}"))
 				.andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
 		List<String> riserve = JsonPath.read(attivazione, "$.codici");
 		assertThat(riserve).hasSize(10).doesNotHaveDuplicates();
@@ -97,9 +97,9 @@ class SicurezzaApiTests {
 		accedi(PASSWORD, totp(segreto, 1), new MockHttpSession()).andExpect(status().isOk());
 		accedi(PASSWORD, riserve.get(0).toLowerCase(), new MockHttpSession()).andExpect(status().isOk());
 		accedi(PASSWORD, riserve.get(0), new MockHttpSession()).andExpect(status().isUnauthorized());
-		mvc.perform(come(get("/account/me/sicurezza"))).andExpect(jsonPath("$.codiciRimasti").value(9));
+		mvc.perform(come(get("/api/account/me/sicurezza"))).andExpect(jsonPath("$.codiciRimasti").value(9));
 
-		mvc.perform(json(post("/account/me/2fa/disattiva"),
+		mvc.perform(json(post("/api/account/me/2fa/disattiva"),
 				"{\"password\":\"" + PASSWORD + "\",\"codice\":\"" + riserve.get(1) + "\"}")).andExpect(status().isOk());
 		accedi(PASSWORD, null, new MockHttpSession()).andExpect(status().isOk());
 	}
@@ -111,14 +111,14 @@ class SicurezzaApiTests {
 		accedi(PASSWORD, null, telefono).andExpect(status().isOk());
 		accedi(PASSWORD, null, computer).andExpect(status().isOk());
 
-		String elenco = mvc.perform(get("/account/me/sessioni").session(computer)).andExpect(jsonPath("$.length()").value(2))
+		String elenco = mvc.perform(get("/api/account/me/sessioni").session(computer)).andExpect(jsonPath("$.length()").value(2))
 				.andExpect(jsonPath("$[0].corrente").value(true)).andReturn().getResponse().getContentAsString();
 		String altra = JsonPath.read(elenco, "$[1].id");
 
-		mvc.perform(delete("/account/me/sessioni/" + altra).session(computer).with(csrf())).andExpect(status().isOk());
+		mvc.perform(delete("/api/account/me/sessioni/" + altra).session(computer).with(csrf())).andExpect(status().isOk());
 		assertThat(telefono.isInvalid()).isTrue();
-		mvc.perform(get("/account/me/sessioni").session(computer)).andExpect(jsonPath("$.length()").value(1));
-		mvc.perform(delete("/account/me/sessioni/" + altra).session(computer).with(csrf()))
+		mvc.perform(get("/api/account/me/sessioni").session(computer)).andExpect(jsonPath("$.length()").value(1));
+		mvc.perform(delete("/api/account/me/sessioni/" + altra).session(computer).with(csrf()))
 				.andExpect(status().isNotFound());
 	}
 
@@ -126,10 +126,10 @@ class SicurezzaApiTests {
 	void unaSessioneCheIlRegistroNonConoscePiuNonVale() throws Exception {
 		MockHttpSession sessione = new MockHttpSession();
 		accedi(PASSWORD, null, sessione).andExpect(status().isOk());
-		mvc.perform(get("/account/me").session(sessione)).andExpect(status().isOk());
+		mvc.perform(get("/api/account/me").session(sessione)).andExpect(status().isOk());
 
 		sessione.setAttribute("propass.sessione", UUID.randomUUID().toString());
-		mvc.perform(get("/account/me").session(sessione)).andExpect(status().isUnauthorized());
+		mvc.perform(get("/api/account/me").session(sessione)).andExpect(status().isUnauthorized());
 	}
 
 	@Test
@@ -137,18 +137,18 @@ class SicurezzaApiTests {
 		MockHttpSession sessione = new MockHttpSession();
 		accedi(PASSWORD, null, sessione).andExpect(status().isOk());
 
-		mvc.perform(post("/auth/blocca").session(sessione).with(csrf())).andExpect(status().isOk());
-		mvc.perform(get("/password").session(sessione)).andExpect(status().isLocked());
-		mvc.perform(delete("/account/me/sessioni").session(sessione).with(csrf())).andExpect(status().isLocked());
-		mvc.perform(get("/account/me").session(sessione)).andExpect(status().isOk());
+		mvc.perform(post("/api/auth/blocca").session(sessione).with(csrf())).andExpect(status().isOk());
+		mvc.perform(get("/api/password").session(sessione)).andExpect(status().isLocked());
+		mvc.perform(delete("/api/account/me/sessioni").session(sessione).with(csrf())).andExpect(status().isLocked());
+		mvc.perform(get("/api/account/me").session(sessione)).andExpect(status().isOk());
 
-		mvc.perform(post("/auth/sblocca").session(sessione).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+		mvc.perform(post("/api/auth/sblocca").session(sessione).with(csrf()).contentType(MediaType.APPLICATION_JSON)
 				.content("{\"password\":\"sbagliata\"}")).andExpect(status().isForbidden());
-		mvc.perform(get("/password").session(sessione)).andExpect(status().isLocked());
+		mvc.perform(get("/api/password").session(sessione)).andExpect(status().isLocked());
 
-		mvc.perform(post("/auth/sblocca").session(sessione).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+		mvc.perform(post("/api/auth/sblocca").session(sessione).with(csrf()).contentType(MediaType.APPLICATION_JSON)
 				.content("{\"password\":\"" + PASSWORD + "\"}")).andExpect(status().isOk());
-		mvc.perform(get("/password").session(sessione)).andExpect(status().isOk());
+		mvc.perform(get("/api/password").session(sessione)).andExpect(status().isOk());
 	}
 
 	@Test
@@ -157,15 +157,15 @@ class SicurezzaApiTests {
 			accedi("sbagliata", null, new MockHttpSession()).andExpect(status().isUnauthorized());
 		}
 		accedi(PASSWORD, null, new MockHttpSession()).andExpect(status().isTooManyRequests());
-		mvc.perform(come(get("/account/me/attivita")))
+		mvc.perform(come(get("/api/account/me/attivita")))
 				.andExpect(jsonPath("$.length()").value(10))
 				.andExpect(jsonPath("$[0].tipo").value("ACCESSO_FALLITO"));
 	}
 
 	@Test
 	void ilRegistroAnnotaLeOperazioniSulVault() throws Exception {
-		mvc.perform(json(post("/password"), Finti.json(Finti.voce()))).andExpect(status().isOk());
-		mvc.perform(come(get("/account/me/attivita")))
+		mvc.perform(json(post("/api/password"), Finti.json(Finti.voce()))).andExpect(status().isOk());
+		mvc.perform(come(get("/api/account/me/attivita")))
 				.andExpect(jsonPath("$[0].tipo").value("PASSWORD_CREATA"))
 				.andExpect(jsonPath("$[0].riferimento").isNumber());
 	}
@@ -173,7 +173,7 @@ class SicurezzaApiTests {
 	private ResultActions accedi(String password, String codice, MockHttpSession sessione) throws Exception {
 		String corpo = "{\"email\":\"" + email + "\",\"password\":\"" + password + "\""
 				+ (codice == null ? "" : ",\"codice\":\"" + codice + "\"") + "}";
-		return mvc.perform(post("/auth/login").session(sessione).contentType(MediaType.APPLICATION_JSON).content(corpo));
+		return mvc.perform(post("/api/auth/login").session(sessione).contentType(MediaType.APPLICATION_JSON).content(corpo));
 	}
 
 	private MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder richiesta, String corpo) {

@@ -10,6 +10,7 @@ import {
   DeleteAccountInput,
   RecoveryInput,
   RegisterInput,
+  RegistrationDto,
 } from './models';
 
 @Injectable({ providedIn: 'root' })
@@ -18,8 +19,13 @@ export class AccountApi {
   private readonly url = `${API_BASE}/account`;
 
   /** Registrazione. Il backend non apre la sessione: serve poi il login. */
-  register(input: RegisterInput): Observable<AccountDto> {
-    return this.http.post<AccountDto>(this.url, input);
+  register(input: RegisterInput): Observable<RegistrationDto> {
+    return this.http.post<RegistrationDto>(this.url, input);
+  }
+
+  /** Il nuovo indirizzo vale solo dopo questo passaggio, fatto dal proprietario. */
+  confirmEmail(token: string): Observable<AccountDto> {
+    return this.http.post<AccountDto>(`${this.url}/me/email/conferma`, { token });
   }
 
   /** L'account della sessione. Un 401 qui è la risposta normale per chi non ha fatto l'accesso. */

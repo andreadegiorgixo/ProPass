@@ -1,0 +1,15 @@
+# Nell'immagine entra solo ciò che è elencato. Mai segreti, mai cartelle di lavoro.
+*
+!frontend-angular
+!backend-springboot
+!deploy
+deploy/env*
+!deploy/certs
+**/node_modules
+**/dist
+**/.angular
+**/target
+**/.env
+**/.env.*
+**/.vscode
+**/.DS_Store

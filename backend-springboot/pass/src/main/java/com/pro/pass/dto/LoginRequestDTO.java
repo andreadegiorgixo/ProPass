@@ -17,4 +17,7 @@ public class LoginRequestDTO {
     // Solo con la verifica in due passaggi: codice dell'app o di riserva.
     @ToString.Exclude
     private String codice;
+    // Solo al primo accesso: il token del link spedito per confermare l'email.
+    @ToString.Exclude
+    private String tokenVerifica;
 }

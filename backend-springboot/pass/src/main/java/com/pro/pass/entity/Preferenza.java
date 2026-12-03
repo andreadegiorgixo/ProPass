@@ -22,7 +22,7 @@ public class Preferenza {
     @Column (name = "tipo", nullable = false, length = 20)
     private String tipo;
 
-    @Column (name = "valore", nullable = false, columnDefinition = "MEDIUMTEXT")
+    @Column (name = "valore", nullable = false, columnDefinition = "text")
     private String valore;
 
     protected Preferenza() {

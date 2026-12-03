@@ -1,0 +1,36 @@
+# Pubblicazione su Fly.io. Guida: docs/PUBBLICAZIONE.md
+app = "propass-cambiami"        # il nome dell'app su Fly.io: deve essere unico
+primary_region = "fra"          # Francoforte, accanto al database
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "8080"
+  # L'indirizzo vero del visitatore, scritto dal proxy di Fly.
+  APP_CLIENT_IP_HEADER = "Fly-Client-IP"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # Sempre accesa: le sessioni stanno in memoria, spegnerla disconnette tutti.
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [http_service.concurrency]
+    type = "requests"
+    soft_limit = 200
+    hard_limit = 250
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/actuator/health/liveness"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "90s"
+
+# UNA SOLA macchina (fly deploy --ha=false): sessioni e limiti ai tentativi non sono condivisi.
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "1gb"
