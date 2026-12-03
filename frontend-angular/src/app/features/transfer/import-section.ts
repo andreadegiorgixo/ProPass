@@ -7,7 +7,6 @@ import {
   afterNextRender,
   computed,
   inject,
-  input,
   signal,
   viewChild,
 } from '@angular/core';
@@ -25,7 +24,6 @@ import { PasswordInput } from '../../shared/ui/password-input';
 import { VaultService } from '../vault/vault-service';
 import { Backup, BackupFile } from './backup';
 import { decodeText, parseCsv, toCsv } from './csv';
-import { GoogleSheets, SCOPE_READ, parseSheetLink } from './google-sheets';
 import { PreviewRow, RowState, Strategy, planImport, previewRows } from './import-engine';
 import { byAttention, changesFor, countRows, outcomeText } from './import-summary';
 import { readWorkbook, writeWorkbook } from './spreadsheet';
@@ -43,7 +41,7 @@ import {
 } from './table';
 
 export const MAX_FILE_BYTES = 5 * 1024 * 1024;
-const EXTENSIONS = ['.xlsx', '.csv', '.tsv', '.txt', '.json'];
+const EXTENSIONS = ['.xlsx', '.csv', '.json'];
 
 const STATE_LABELS: Record<RowState, string> = {
   NUOVA: 'Nuova',
@@ -69,7 +67,7 @@ type Step =
   | { name: 'done'; text: string; discarded: PreviewRow[] };
 
 /**
- * Importazione tutta nel browser: scelta del file o del foglio, eventuale abbinamento delle
+ * Importazione tutta nel browser: scelta del file, eventuale abbinamento delle
  * colonne, anteprima, esito. Il server riceve solo voci già cifrate.
  */
 @Component({
@@ -89,12 +87,8 @@ type Step =
   templateUrl: './import-section.html',
 })
 export class ImportSection {
-  /** ID client Google; null = collegamento diretto non configurato. */
-  readonly googleClientId = input<string | null>(null);
-
   private readonly vault = inject(VaultService);
   private readonly backup = inject(Backup);
-  protected readonly google = inject(GoogleSheets);
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
 
@@ -104,7 +98,6 @@ export class ImportSection {
   protected readonly strategy = signal<Strategy>('SALTA');
   protected readonly reading = signal(false);
   protected readonly importing = signal(false);
-  protected readonly connecting = signal(false);
   protected readonly dragging = signal(false);
   protected readonly error = signal<string | null>(null);
 
@@ -119,6 +112,7 @@ export class ImportSection {
   protected readonly columns = COLUMNS;
   protected readonly stateLabels = STATE_LABELS;
   protected readonly accept = EXTENSIONS.join(',');
+  protected readonly extensions = EXTENSIONS;
   protected readonly strategies: readonly { value: Strategy; label: string }[] = [
     { value: 'SALTA', label: 'Tieni quelle salvate' },
     { value: 'AGGIORNA', label: 'Sostituisci password e note' },
@@ -216,47 +210,6 @@ export class ImportSection {
       const rows = await this.backup.open(step.file, password);
       this.backupPassword.reset();
       await this.showPreview(step.source, rows, [], null, null);
-    });
-  }
-
-  // ---------------------------------------------------------------- Google Fogli
-
-  protected async connectGoogle(): Promise<void> {
-    this.connecting.set(true);
-    this.error.set(null);
-    try {
-      await this.google.load();
-    } catch (error: unknown) {
-      this.error.set(describe(error));
-    } finally {
-      this.connecting.set(false);
-    }
-  }
-
-  protected readSheet(event: Event, text: string): void {
-    event.preventDefault();
-    const clientId = this.googleClientId();
-    if (this.reading() || !clientId) {
-      return;
-    }
-    const link = parseSheetLink(text);
-    if (!link) {
-      this.error.set(
-        'Incolla il link completo di un Foglio Google (https://docs.google.com/spreadsheets/…).',
-      );
-      return;
-    }
-    // La richiesta di autorizzazione parte subito, dentro il click: dopo un'attesa il popup si blocca.
-    const authorization = this.google.authorize(clientId, SCOPE_READ);
-    void this.attempt(async () => {
-      const values = await this.google.readSpreadsheet(await authorization, link);
-      const lines = values
-        .map((cells, index) => ({ number: index + 1, cells }))
-        .filter((line) => line.cells.some((cell) => cell.trim() !== ''));
-      if (lines.length === 0) {
-        throw new UserError('Il foglio è vuoto.');
-      }
-      await this.openTable('Foglio Google', findTable([lines]));
     });
   }
 

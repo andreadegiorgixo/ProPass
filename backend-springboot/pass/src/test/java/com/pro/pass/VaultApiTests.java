@@ -232,11 +232,6 @@ class VaultApiTests {
 				.content(Finti.json(Finti.voce()))).andExpect(status().isForbidden());
 	}
 
-	@Test
-	void laConfigurazioneDiGoogleRisponde() throws Exception {
-		mvc.perform(come(get("/password/google"), accountId)).andExpect(status().isOk());
-	}
-
 	private Long creaAccount() {
 		return accountService.createAccountDTO(Finti.registrazione()).getId();
 	}

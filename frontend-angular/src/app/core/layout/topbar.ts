@@ -12,7 +12,7 @@ import { avatarImageUrl } from '../api/avatar-api';
 import { SessionService } from '../session/session-service';
 import { ShellCommands } from './shell-commands';
 
-/** Barra in alto: saluto, ricerca comandi, tema chiaro o scuro, attività e menu dell'account. */
+/** Barra in alto: saluto, ricerca comandi, attività e menu dell'account. */
 @Component({
   selector: 'pp-topbar',
   imports: [RouterLink, CdkMenu, CdkMenuItem, CdkMenuTrigger, Icon, IconButton, Mark, Avatar],
@@ -76,33 +76,6 @@ import { ShellCommands } from './shell-commands';
       }
     }
 
-    .theme {
-      display: none;
-      gap: var(--space-1);
-      padding: 2px;
-      background: var(--color-surface-muted);
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius-pill);
-    }
-
-    .theme button {
-      display: grid;
-      place-items: center;
-      width: 2.75rem;
-      height: 2.75rem;
-      padding: 0;
-      background: transparent;
-      border: 0;
-      border-radius: 50%;
-      color: var(--color-text);
-    }
-
-    .theme button[aria-pressed='true'] {
-      background: var(--color-bg);
-      box-shadow: var(--shadow-card);
-      color: var(--color-primary-text);
-    }
-
     .account {
       display: inline-flex;
       align-items: center;
@@ -135,12 +108,6 @@ import { ShellCommands } from './shell-commands';
       overflow: hidden;
       clip-path: inset(50%);
       white-space: nowrap;
-    }
-
-    @media (min-width: 30rem) {
-      .theme {
-        display: flex;
-      }
     }
 
     @media (min-width: 52rem) {
@@ -187,27 +154,6 @@ import { ShellCommands } from './shell-commands';
         >
           <pp-icon name="search" />
         </button>
-
-        <div class="theme" role="group" aria-label="Tema">
-          <button
-            type="button"
-            aria-label="Tema chiaro"
-            title="Tema chiaro"
-            [attr.aria-pressed]="!dark()"
-            (click)="commands.setTheme('light')"
-          >
-            <pp-icon name="sun" />
-          </button>
-          <button
-            type="button"
-            aria-label="Tema scuro"
-            title="Tema scuro"
-            [attr.aria-pressed]="dark()"
-            (click)="commands.setTheme('dark')"
-          >
-            <pp-icon name="moon" />
-          </button>
-        </div>
 
         <a class="round" routerLink="/attivita" aria-label="Attività recente" title="Attività">
           <pp-icon name="bell" />
@@ -265,7 +211,6 @@ export class Topbar {
   protected readonly username = computed(() => this.session.account()?.username ?? '');
   protected readonly color = computed(() => this.session.account()?.avatarColore);
   protected readonly imageUrl = computed(() => avatarImageUrl(this.session.account()));
-  protected readonly dark = computed(() => this.commands.isDark());
 
   protected readonly menuPosition: ConnectedPosition[] = [
     { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top', offsetY: 4 },

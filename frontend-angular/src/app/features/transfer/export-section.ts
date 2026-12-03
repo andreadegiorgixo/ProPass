@@ -5,7 +5,6 @@ import {
   ElementRef,
   Injector,
   inject,
-  input,
   signal,
 } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -20,26 +19,48 @@ import { focusFirstInvalid, passwordsMatch, visibleError } from '../../shared/fo
 import { Button } from '../../shared/ui/button';
 import { ConfirmService } from '../../shared/ui/confirm';
 import { Field } from '../../shared/ui/field';
-import { Icon } from '../../shared/ui/icon';
+import { Icon, IconName } from '../../shared/ui/icon';
 import { Notice } from '../../shared/ui/notice';
 import { PasswordInput } from '../../shared/ui/password-input';
 import { ToastService } from '../../shared/ui/toast';
 import { VaultService } from '../vault/vault-service';
 import { BACKUP_MIN_PASSWORD, Backup } from './backup';
 import { toCsv } from './csv';
-import { GoogleSheets, SCOPE_CREATE } from './google-sheets';
 import { exportTable, writeWorkbook } from './spreadsheet';
 
-export type Format = 'backup' | 'excel' | 'csv' | 'google';
+export type Format = 'excel' | 'csv' | 'backup';
 
-const FORMATS: readonly { value: Format; label: string }[] = [
-  { value: 'backup', label: 'Backup cifrato' },
-  { value: 'excel', label: 'Excel' },
-  { value: 'csv', label: 'CSV' },
-  { value: 'google', label: 'Google Fogli' },
+const FORMATS: readonly {
+  value: Format;
+  label: string;
+  extension: string;
+  icon: IconName;
+  text: string;
+}[] = [
+  {
+    value: 'excel',
+    label: 'Excel',
+    extension: '.xlsx',
+    icon: 'sheet',
+    text: 'Un foglio ordinato, da aprire con Excel, Numbers o LibreOffice.',
+  },
+  {
+    value: 'csv',
+    label: 'CSV',
+    extension: '.csv',
+    icon: 'file-text',
+    text: 'Testo semplice, per passare a un altro gestore di password.',
+  },
+  {
+    value: 'backup',
+    label: 'Backup cifrato',
+    extension: '.json',
+    icon: 'lock',
+    text: 'Si apre solo con la password che scegli: la copia più sicura.',
+  },
 ];
 
-/** Esportazione del vault, preparata nel browser: backup cifrato, Excel, CSV o Foglio Google. */
+/** Esportazione del vault, preparata nel browser: Excel, CSV o backup cifrato. */
 @Component({
   selector: 'pp-export-section',
   imports: [ReactiveFormsModule, Button, Field, Icon, Notice, PasswordInput],
@@ -58,17 +79,25 @@ const FORMATS: readonly { value: Format; label: string }[] = [
               [value]="option.value"
               [checked]="format() === option.value"
               [disabled]="busy()"
+              [attr.aria-describedby]="'format-' + option.value"
+              [attr.aria-label]="option.label"
               (change)="choose(option.value)"
             />
-            {{ option.label }}
+            <span class="mark"><pp-icon [name]="option.icon" [size]="24" /></span>
+            <span class="format-name">
+              {{ option.label }}
+              <span class="extension">{{ option.extension }}</span>
+            </span>
+            <span class="format-text" [id]="'format-' + option.value">{{ option.text }}</span>
+            <span class="tick" aria-hidden="true"><pp-icon name="check" [size]="16" /></span>
           </label>
         }
       </fieldset>
 
       @if (format() === 'backup') {
         <p class="muted">
-          Un file che si apre solo con la password che scegli adesso, anche su un altro account. È
-          la copia consigliata. Se dimentichi quella password, il file non si recupera.
+          Il backup si riapre anche su un altro account. Se dimentichi la sua password, il file non
+          si recupera.
         </p>
       } @else {
         <pp-notice>
@@ -77,25 +106,7 @@ const FORMATS: readonly { value: Format; label: string }[] = [
         </pp-notice>
       }
 
-      @if (format() === 'google' && !googleClientId()) {
-        <p class="muted">
-          Il collegamento diretto non è configurato: scarica il file Excel, caricalo su Google Drive
-          e aprilo con Fogli Google.
-        </p>
-      } @else if (format() === 'google' && !google.ready()) {
-        <p class="muted">Collegati a Google per creare il foglio direttamente nel tuo Drive.</p>
-        <button
-          ppButton
-          class="action"
-          variant="secondary"
-          type="button"
-          [loading]="connecting()"
-          [disabled]="connecting()"
-          (click)="connectGoogle()"
-        >
-          Collega Google Fogli
-        </button>
-      } @else {
+      <div class="fields">
         <pp-field label="Password principale" [error]="passwordError()">
           <pp-password-input formControlName="password" autocomplete="current-password" />
         </pp-field>
@@ -124,12 +135,6 @@ const FORMATS: readonly { value: Format; label: string }[] = [
             Ho capito che il file CSV non è protetto in alcun modo
           </label>
         }
-        @if (format() === 'google') {
-          <p class="muted">
-            Il foglio nasce privato nel tuo Drive. ProPass può accedere solo ai file che crea.
-          </p>
-        }
-
         <button
           ppButton
           class="action"
@@ -137,32 +142,22 @@ const FORMATS: readonly { value: Format; label: string }[] = [
           [loading]="busy()"
           [disabled]="busy() || (format() === 'csv' && !understood())"
         >
-          <pp-icon [name]="format() === 'google' ? 'sheet' : 'download'" />
+          <pp-icon name="download" />
           {{ actionLabel() }}
         </button>
-      }
+      </div>
 
       @if (error(); as message) {
         <pp-notice tone="error">{{ message }}</pp-notice>
-      }
-      @if (sheetUrl(); as url) {
-        <a class="created" [href]="url" target="_blank" rel="noopener noreferrer">
-          Apri il foglio creato
-          <pp-icon name="external" [size]="16" />
-        </a>
       }
     </form>
   `,
 })
 export class ExportSection {
-  /** ID client Google; null = collegamento diretto non configurato. */
-  readonly googleClientId = input<string | null>(null);
-
   private readonly vault = inject(VaultService);
   private readonly session = inject(SessionService);
   private readonly accountApi = inject(AccountApi);
   private readonly backup = inject(Backup);
-  protected readonly google = inject(GoogleSheets);
   private readonly confirms = inject(ConfirmService);
   private readonly toast = inject(ToastService);
   private readonly document = inject(DOCUMENT);
@@ -183,13 +178,11 @@ export class ExportSection {
 
   protected readonly formats = FORMATS;
   protected readonly minBackup = BACKUP_MIN_PASSWORD;
-  protected readonly format = signal<Format>('backup');
+  protected readonly format = signal<Format>('excel');
   protected readonly understood = signal(false);
   protected readonly busy = signal(false);
-  protected readonly connecting = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly wrongPassword = signal<string | null>(null);
-  protected readonly sheetUrl = signal<string | null>(null);
 
   constructor() {
     this.form.controls.password.valueChanges.subscribe(() => this.wrongPassword.set(null));
@@ -203,8 +196,6 @@ export class ExportSection {
         return 'Scarica Excel (.xlsx)';
       case 'csv':
         return 'Scarica CSV';
-      case 'google':
-        return 'Crea un Foglio Google';
     }
   }
 
@@ -212,7 +203,6 @@ export class ExportSection {
     this.format.set(format);
     this.understood.set(false);
     this.error.set(null);
-    this.sheetUrl.set(null);
     this.form.controls.backup.reset();
   }
 
@@ -244,43 +234,10 @@ export class ExportSection {
     return group.hasError('mismatch') ? 'Le password non coincidono.' : null;
   }
 
-  protected async connectGoogle(): Promise<void> {
-    this.connecting.set(true);
-    this.error.set(null);
-    try {
-      await this.google.load();
-    } catch (error: unknown) {
-      this.error.set(describe(error));
-    } finally {
-      this.connecting.set(false);
-    }
-  }
-
   protected submit(event: Event): void {
     event.preventDefault();
     const format = this.format();
     if (this.busy() || !this.check(format)) {
-      return;
-    }
-    if (format === 'google') {
-      const clientId = this.googleClientId();
-      if (!clientId || !this.google.ready()) {
-        return;
-      }
-      // La richiesta di autorizzazione parte subito, dentro il click: dopo un'attesa il popup si blocca.
-      const authorization = this.google.authorize(clientId, SCOPE_CREATE);
-      // Se la password risulta sbagliata, un rifiuto di Google non resta senza ascoltatori.
-      authorization.catch(() => undefined);
-      this.sheetUrl.set(null);
-      void this.run(async (items) => {
-        const url = await this.google.createSpreadsheet(
-          await authorization,
-          `ProPass, password ${today()}`,
-          exportTable(items),
-        );
-        this.sheetUrl.set(url);
-        this.toast.success('Foglio Google creato');
-      });
       return;
     }
     if (format === 'csv') {

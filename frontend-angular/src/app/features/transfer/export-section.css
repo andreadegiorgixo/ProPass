@@ -1,45 +1,128 @@
 :host {
   display: block;
   min-width: 0;
+  container-type: inline-size;
 }
 
 .form,
+.fields,
 .pair {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
 }
 
-.form {
+.fields {
   max-width: 28rem;
 }
 
+/* ---- I formati: tre schede grandi, quella scelta ha il bordo viola e la spunta limone ---- */
+
 .formats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+/* Tutte in fila o tutte in colonna: mai due sopra e una sola sotto. */
+@container (min-width: 34rem) {
+  .formats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 .format {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--icon-button-size);
-  padding: 0 var(--space-4);
-  border: 1.5px solid var(--color-border-control);
-  border-radius: var(--radius-pill);
-  font-weight: var(--weight-medium);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-card);
   cursor: pointer;
+  transition:
+    background-color var(--motion-fast),
+    border-color var(--motion-fast),
+    transform var(--motion-fast) var(--ease-out);
 }
 
-.format--active {
-  background: var(--color-primary);
+@media (hover: hover) {
+  .format:hover {
+    border-color: var(--color-primary-mid);
+    transform: translateY(-2px);
+  }
+}
+
+.format--active,
+.format--active:hover {
+  background: var(--color-primary-soft);
   border-color: var(--color-primary);
-  color: var(--color-on-primary);
 }
 
 .format:focus-within {
   outline: 3px solid var(--color-primary-text);
   outline-offset: 2px;
+}
+
+.mark {
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  background: var(--color-primary-tint);
+  border-radius: 50%;
+  color: var(--color-primary-text);
+  transition:
+    background-color var(--motion-fast),
+    color var(--motion-fast);
+}
+
+.format--active .mark {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.format-name {
+  display: flex;
+  flex-direction: column;
+  font-size: var(--text-18);
+  font-weight: var(--weight-title);
+}
+
+.extension {
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-14);
+  font-weight: var(--weight-regular);
+}
+
+.format-text {
+  color: var(--color-text-muted);
+  font-size: var(--text-14);
+}
+
+.tick {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  background: var(--color-accent);
+  border-radius: 50%;
+  color: var(--color-on-accent);
+  opacity: 0;
+  transform: scale(0.4);
+  transition:
+    opacity var(--motion-fast),
+    transform var(--motion-base) var(--ease-out);
+}
+
+.format--active .tick {
+  opacity: 1;
+  transform: none;
 }
 
 .muted {
@@ -64,10 +147,4 @@
 
 .action {
   align-self: flex-start;
-}
-
-.created {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
 }

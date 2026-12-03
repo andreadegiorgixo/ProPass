@@ -32,8 +32,9 @@ Browser: `core/crypto/`, VaultService che decifra e cerca in locale, registrazio
 
 La conversione dei dati veri la fa l'utente dalla pagina `/conversione`, **dopo un dump del database**.
 
+Dopo il porting, tolto su richiesta (2026-12-03) il collegamento a Google Fogli: si usano Excel e CSV, più il backup cifrato.
+
 ## Resta da fare (all'utente)
 
 - Sul database vero: migrato a V7 il 2026-12-03 (dump preso prima in `~/propass-backup-2026-12-03-prima-della-migrazione/`). Restano accesso e pagina `/conversione`.
-- Prova con un account Google vero (collegamento diretto ai Fogli).
 - Unire il ramo `feature/vault-cifrato` in `main`. `app/` resta fuori dal repository.

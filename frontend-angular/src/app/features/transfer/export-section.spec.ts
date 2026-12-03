@@ -65,7 +65,14 @@ describe('ExportSection', () => {
     await fixture.whenStable();
   }
 
+  it('offre solo Excel, CSV e backup cifrato, con Excel già scelto', () => {
+    const radios = [...element().querySelectorAll<HTMLInputElement>('input[name="export-format"]')];
+    expect(radios.map((radio) => radio.value)).toEqual(['excel', 'csv', 'backup']);
+    expect(radios.find((radio) => radio.checked)?.value).toBe('excel');
+  });
+
   it('senza le password richieste non esporta', async () => {
+    await choose('backup');
     await submit('', 'corta', 'altra');
 
     expect(accountApi.confirmExport).not.toHaveBeenCalled();
@@ -80,7 +87,7 @@ describe('ExportSection', () => {
       ),
     );
 
-    await submit('sbagliata', 'password del backup', 'password del backup');
+    await submit('sbagliata');
 
     await vi.waitFor(() =>
       expect(element().querySelector('.message--error')?.textContent).toContain('Password errata'),
@@ -89,7 +96,15 @@ describe('ExportSection', () => {
     expect(saved).toHaveLength(0);
   });
 
+  it('il file Excel si scarica dopo la password principale', async () => {
+    await submit('giusta');
+
+    await vi.waitFor(() => expect(saved).toHaveLength(1));
+    expect(accountApi.confirmExport).toHaveBeenCalledWith('chiave giusta');
+  });
+
   it('il backup si scarica cifrato e i campi si svuotano', async () => {
+    await choose('backup');
     await submit('giusta', 'password del backup', 'password del backup');
 
     await vi.waitFor(() => expect(saved).toHaveLength(1));

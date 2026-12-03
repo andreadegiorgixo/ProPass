@@ -2,7 +2,6 @@ package com.pro.pass.controller;
 
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,7 +12,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.pro.pass.dto.ConfigurazioneGoogleDTO;
 import com.pro.pass.dto.ImportazioneDTO;
 import com.pro.pass.dto.ModificaVoceDTO;
 import com.pro.pass.dto.NuovaVoceDTO;
@@ -32,13 +30,10 @@ public class PasswordController {
 
     private final PasswordService passwordService;
     private final AttivitaService attivitaService;
-    private final String googleClientId;
 
-    public PasswordController(PasswordService passwordService, AttivitaService attivitaService,
-            @Value("${app.google.client-id:}") String googleClientId) {
+    public PasswordController(PasswordService passwordService, AttivitaService attivitaService) {
         this.passwordService = passwordService;
         this.attivitaService = attivitaService;
-        this.googleClientId = googleClientId.isBlank() ? null : googleClientId.strip();
     }
 
     // ---------------------- LETTURA ----------------------
@@ -106,13 +101,5 @@ public class PasswordController {
     public void svuotaCestino(@AuthenticationPrincipal Long accountId, HttpServletRequest request) {
         passwordService.svuotaCestino(accountId);
         attivitaService.registra(accountId, TipoAttivita.CESTINO_SVUOTATO, request);
-    }
-
-    // ---------------------- GOOGLE FOGLI ----------------------
-
-    // L'ID client OAuth non è un segreto; il collegamento con Google avviene tutto nel browser.
-    @GetMapping ("/google")
-    public ConfigurazioneGoogleDTO google() {
-        return new ConfigurazioneGoogleDTO(googleClientId);
     }
 }

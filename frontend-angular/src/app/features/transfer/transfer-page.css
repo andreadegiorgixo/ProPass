@@ -2,7 +2,7 @@
   display: block;
 }
 
-/* ---- Sezioni: a sinistra cosa sono, a destra come si fanno ---- */
+/* ---- Due schede: Importa ed Esporta, ciascuna con la sua intestazione ---- */
 
 .body {
   display: flex;
@@ -13,9 +13,26 @@
 }
 
 .setting {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.setting-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.setting-mark {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-5);
+  flex: none;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  background: var(--color-accent);
+  border-radius: 50%;
+  color: var(--color-on-accent);
 }
 
 .section-title {
@@ -23,13 +40,5 @@
 }
 
 .text {
-  margin-top: var(--space-2);
   color: var(--color-text-muted);
-}
-
-@media (min-width: 52rem) {
-  .setting {
-    grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
-    column-gap: var(--space-10);
-  }
 }

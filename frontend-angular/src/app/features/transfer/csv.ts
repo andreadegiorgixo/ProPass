@@ -3,7 +3,7 @@ import { Line, MAX_COLUMNS, tooManyRows } from './table';
 
 // CSV secondo RFC 4180. Il contenuto delle celle non va mai nei messaggi di errore: sono password.
 
-/** Excel in italiano salva i CSV in Windows-1252; Google Fogli e i browser in UTF-8. */
+/** Excel in italiano salva i CSV in Windows-1252; browser e altri programmi in UTF-8. */
 export function decodeText(bytes: Uint8Array): string {
   if ((bytes[0] === 0xff && bytes[1] === 0xfe) || (bytes[0] === 0xfe && bytes[1] === 0xff)) {
     return new TextDecoder(bytes[0] === 0xff ? 'utf-16le' : 'utf-16be').decode(bytes);

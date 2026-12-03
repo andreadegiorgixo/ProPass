@@ -18,8 +18,7 @@ il server conserva blocchi che non sa leggere.
   violazioni note (Pwned Passwords, con k-anonimato).
 - Account: verifica in due passaggi (TOTP e codici di riserva), dispositivi collegati,
   registro attività, immagine del profilo.
-- [Importazione ed esportazione](#importare-ed-esportare): backup cifrato, Excel, CSV e
-  Google Fogli.
+- [Importazione ed esportazione](#importare-ed-esportare): Excel, CSV e backup cifrato.
 
 ## Stack
 
@@ -110,26 +109,9 @@ scaricare in un report senza password.
 
 **Esportare**, dopo aver ridigitato la password principale:
 
-- **backup cifrato** (consigliato): si apre solo con la password scelta al momento;
 - **Excel** o **CSV** (quest'ultimo dopo una doppia conferma): contengono le password **in
-  chiaro**.
-
-**Google Fogli.** Senza configurazione si passa dai file: si carica l'`.xlsx` su Drive,
-oppure da Fogli si usa *File → Scarica*. Per il collegamento diretto (crea un foglio nel
-proprio Drive, legge un foglio dal suo link) serve un ID client OAuth:
-
-1. in [Google Cloud Console](https://console.cloud.google.com/) crea un progetto e abilita
-   la **Google Sheets API**;
-2. configura la schermata di consenso (tipo *Esterno*, in modalità di test) e aggiungi il
-   tuo indirizzo tra gli utenti di test;
-3. crea un **ID client OAuth** di tipo *Applicazione web*, con origine JavaScript
-   autorizzata `http://localhost:3000`;
-4. scrivi l'ID in `backend-springboot/pass/.env` come `GOOGLE_CLIENT_ID=...` e riavvia il
-   backend.
-
-Il token di Google resta nel browser e non viene salvato. I permessi richiesti sono
-`drive.file` (solo i file creati da ProPass) per esportare e `spreadsheets.readonly` per
-leggere un foglio; in modalità di test Google avvisa che l'app non è verificata.
+  chiaro**;
+- **backup cifrato**: si apre solo con la password scelta al momento.
 
 ## API
 
@@ -150,7 +132,6 @@ leggere un foglio; in modalità di test Google avvisa che l'app non è verificat
 | `PUT` / `DELETE` | `/password/{id}` | modifica (con versione), sposta nel cestino |
 | `POST` | `/password/importazione` | voci nuove e aggiornate in una transazione |
 | `GET` / `POST` / `DELETE` | `/password/cestino…` | cestino, ripristino, cancellazione |
-| `GET` | `/password/google` | ID client Google, se configurato |
 | `GET` / `POST` | `/conversione` | passaggio alla cifratura nel browser |
 
 Ogni operazione sul vault lavora solo sui dati dell'account in sessione.

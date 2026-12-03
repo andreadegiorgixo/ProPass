@@ -40,8 +40,10 @@ describe('ImportSection', () => {
   }
 
   it('rifiuta formati, dimensioni non ammesse e file vuoti', async () => {
-    await choose(new File(['x'], 'vecchio.xls'));
-    expect(text()).toContain('Formato non supportato');
+    for (const name of ['vecchio.xls', 'tabella.tsv', 'appunti.txt']) {
+      await choose(new File(['x'], name));
+      expect(text()).toContain('Formato non supportato');
+    }
 
     await choose(new File([new Uint8Array(MAX_FILE_BYTES + 1)], 'grande.csv'));
     expect(text()).toContain('supera i 5 MB');

@@ -79,23 +79,6 @@ export class ShellCommands {
     this.sessionLock.lockNow();
   }
 
-  /** Il tema in uso adesso, anche quando l'impostazione è "come il sistema". */
-  isDark(): boolean {
-    const { theme } = this.preferences.settings();
-    return (
-      theme === 'dark' ||
-      (theme === 'system' &&
-        this.document.defaultView!.matchMedia('(prefers-color-scheme: dark)').matches)
-    );
-  }
-
-  setTheme(theme: 'light' | 'dark'): void {
-    this.preferences.saveSettings({ ...this.preferences.settings(), theme }).subscribe({
-      error: (error: unknown) =>
-        this.toast.error(errorMessage(error, 'Non è stato possibile cambiare tema.')),
-    });
-  }
-
   private run(result: PaletteResult): void {
     switch (result.type) {
       case 'edit':
@@ -117,7 +100,7 @@ export class ShellCommands {
         void this.generateAndCopy();
         break;
       case 'theme':
-        this.setTheme(this.isDark() ? 'light' : 'dark');
+        this.toggleTheme();
         break;
       case 'lock':
         this.lock();
@@ -144,5 +127,17 @@ export class ShellCommands {
     const value = generate(rule, words);
     this.history.add(value);
     this.clipboard.copy(value, 'Password generata e copiata');
+  }
+
+  private toggleTheme(): void {
+    const settings = this.preferences.settings();
+    const dark =
+      settings.theme === 'dark' ||
+      (settings.theme === 'system' &&
+        this.document.defaultView!.matchMedia('(prefers-color-scheme: dark)').matches);
+    this.preferences.saveSettings({ ...settings, theme: dark ? 'light' : 'dark' }).subscribe({
+      error: (error: unknown) =>
+        this.toast.error(errorMessage(error, 'Non è stato possibile cambiare tema.')),
+    });
   }
 }

@@ -13,7 +13,6 @@ const INSTRUCTIONS = [
   '3. La colonna "Creata il" si può lasciare vuota: la data la mette ProPass.',
   '4. Per password o username fatti di sole cifre, imposta prima la cella come Testo.',
   '5. Salva il file e caricalo in ProPass, nella pagina "Importa ed esporta".',
-  'Con Google Fogli: carica questo file su Google Drive, compilalo e scaricalo con File > Scarica.',
   "Attenzione: il file contiene password in chiaro. Eliminalo dopo l'importazione.",
 ];
 

@@ -212,11 +212,14 @@
       (dragleave)="dragging.set(false)"
       (drop)="onDrop($event)"
     >
-      <pp-icon class="drop-icon" name="sheet" [size]="32" />
-      <div class="drop-text">
-        <p class="drop-title">Trascina qui un file</p>
-        <p class="muted">Excel (.xlsx), CSV o backup di ProPass (.json), fino a 5 MB</p>
-      </div>
+      <span class="drop-mark"><pp-icon name="upload" [size]="32" /></span>
+      <p class="drop-title">Trascina qui il tuo file Excel o CSV</p>
+      <p class="muted">Va bene anche un backup di ProPass. Fino a 5 MB.</p>
+      <ul class="kinds" aria-label="Formati accettati">
+        @for (extension of extensions; track extension) {
+          <li>{{ extension }}</li>
+        }
+      </ul>
       <input
         #file
         class="sr-only"
@@ -250,47 +253,6 @@
         <pp-icon name="download" />
         Scarica il modello Excel
       </button>
-    </div>
-
-    <div class="google">
-      <h3 class="google-title">Da Google Fogli</h3>
-      @if (!googleClientId()) {
-        <p class="muted">
-          Apri il foglio, scegli File, poi Scarica, poi Microsoft Excel (.xlsx) o CSV, e carica qui
-          il file scaricato.
-        </p>
-      } @else if (!google.ready()) {
-        <p class="muted">Collegati a Google per leggere un foglio direttamente dal suo link.</p>
-        <button
-          ppButton
-          variant="secondary"
-          type="button"
-          [loading]="connecting()"
-          [disabled]="connecting()"
-          (click)="connectGoogle()"
-        >
-          Collega Google Fogli
-        </button>
-      } @else {
-        <form class="sheet-form" (submit)="readSheet($event, link.value)" novalidate>
-          <pp-field
-            label="Link del foglio"
-            hint="ProPass chiede a Google solo il permesso di lettura."
-          >
-            <input
-              #link
-              ppInput
-              type="url"
-              autocomplete="off"
-              spellcheck="false"
-              placeholder="https://docs.google.com/spreadsheets/d/…"
-            />
-          </pp-field>
-          <button ppButton variant="secondary" type="submit" [disabled]="reading()">
-            Leggi il foglio
-          </button>
-        </form>
-      }
     </div>
   </div>
 }

@@ -42,7 +42,7 @@ export const COMMANDS: readonly Command[] = [
     ['/attivita', 'Attività', 'registro accessi'],
     ['/impostazioni', 'Impostazioni', 'aspetto tema blocco appunti'],
     ['/regole', 'Regole di generazione', 'profili domini'],
-    ['/importa-esporta', 'Importa ed esporta', 'excel csv fogli google'],
+    ['/importa-esporta', 'Importa ed esporta', 'excel csv backup'],
   ].map(([path, label, keywords]): Command => ({
     group: 'Vai a',
     label,
