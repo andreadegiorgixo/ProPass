@@ -1,11 +1,9 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
-export type ButtonVariant =
-  'primary' | 'secondary' | 'danger' | 'danger-outline' | 'ghost' | 'inverse-ghost' | 'inverse';
+export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'danger-outline' | 'ghost';
 
 /**
  * Bottone testuale a pillola. Si usa sugli elementi nativi: `<button ppButton variant="secondary">`.
- * `inverse` è il bottone bianco da mettere sulle testate viola, `inverse-ghost` la sua azione di fianco.
  * Per i bottoni con sola icona c'è `ppIconButton`.
  */
 @Component({
@@ -74,17 +72,6 @@ export type ButtonVariant =
       color: var(--color-primary-text);
     }
 
-    :host([data-variant='inverse']) {
-      background: var(--color-bg);
-      color: var(--color-primary-text);
-    }
-
-    :host([data-variant='inverse-ghost']) {
-      padding: 0 var(--space-4);
-      background: transparent;
-      color: var(--color-on-primary);
-    }
-
     /* Hover solo dove esiste un puntatore: sul touch resterebbe "appiccicato" dopo il tocco. */
     @media (hover: hover) {
       :host([data-variant='primary']:hover:not(:disabled)) {
@@ -107,20 +94,6 @@ export type ButtonVariant =
         background: var(--color-primary-soft);
         color: var(--color-primary-text-hover);
       }
-      :host([data-variant='inverse']:hover:not(:disabled)) {
-        background: var(--color-accent);
-        color: var(--color-on-accent);
-      }
-      :host([data-variant='inverse-ghost']:hover:not(:disabled)) {
-        background: rgb(255 255 255 / 0.14);
-        color: var(--color-on-primary);
-      }
-    }
-
-    /* Sulle testate viola il focus è limone: il viola scuro non si vedrebbe. */
-    :host([data-variant='inverse']:focus-visible),
-    :host([data-variant='inverse-ghost']:focus-visible) {
-      outline-color: var(--color-accent);
     }
 
     :host(:disabled:not(.is-loading)) {

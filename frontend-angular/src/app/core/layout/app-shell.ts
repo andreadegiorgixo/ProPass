@@ -1,4 +1,5 @@
 import { Dialog } from '@angular/cdk/dialog';
+import { Overlay } from '@angular/cdk/overlay';
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
@@ -11,6 +12,7 @@ import { SecureClipboard } from '../../shared/secure-clipboard';
 import { PreferencesService } from '../preferences/preferences-service';
 import { SessionLock } from './session-lock';
 import { ShellCommands } from './shell-commands';
+import { Sidebar } from './sidebar';
 import { Topbar } from './topbar';
 
 /**
@@ -19,25 +21,64 @@ import { Topbar } from './topbar';
  */
 @Component({
   selector: 'pp-app-shell',
-  imports: [RouterOutlet, Topbar],
+  imports: [RouterOutlet, Sidebar, Topbar],
   providers: [VaultService, PasswordEditor, SessionLock, ShellCommands],
   host: { '(document:keydown)': 'onKeydown($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
+    :host {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      min-height: 100vh;
+      min-height: 100dvh;
+    }
+
+    .side {
+      display: none;
+    }
+
+    .column {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
     main {
+      flex: 1;
       outline: none;
+    }
+
+    @media (min-width: 64rem) {
+      :host {
+        grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+      }
+
+      /* Il menu resta fermo mentre la pagina scorre. */
+      .side {
+        display: flex;
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        height: 100dvh;
+        overflow-y: auto;
+      }
     }
   `,
   template: `
-    <pp-topbar />
-    <main id="main" tabindex="-1">
-      <router-outlet />
-    </main>
+    <pp-sidebar class="side" />
+    <div class="column">
+      <pp-topbar (menu)="openMenu()" />
+      <main id="main" tabindex="-1">
+        <router-outlet />
+      </main>
+    </div>
   `,
 })
 export class AppShell {
   private readonly commands = inject(ShellCommands);
   private readonly document = inject(DOCUMENT);
+  private readonly dialog = inject(Dialog);
+  private readonly overlay = inject(Overlay);
 
   constructor() {
     // Va creato con la cornice: da qui parte il conteggio dell'inattività.
@@ -46,15 +87,29 @@ export class AppShell {
     preferences.load();
     // Le finestre vivono in un overlay fuori dalla pagina: se la cornice sparisce (uscita,
     // sessione scaduta, account eliminato) non devono restare aperte sopra l'accesso.
-    const dialog = inject(Dialog);
     const clipboard = inject(SecureClipboard);
     const history = inject(GeneratorHistory);
     inject(DestroyRef).onDestroy(() => {
-      dialog.closeAll();
+      this.dialog.closeAll();
       // Uscendo non si lasciano segreti copiati in giro.
       clipboard.flush();
       history.clear();
       preferences.reset();
+    });
+  }
+
+  /** Il menu laterale come cassetto, sugli schermi stretti. */
+  protected openMenu(): void {
+    this.dialog.open(Sidebar, {
+      ariaModal: true,
+      ariaLabel: 'Menu',
+      panelClass: 'pp-drawer',
+      backdropClass: 'pp-backdrop',
+      positionStrategy: this.overlay.position().global().left('0').top('0'),
+      width: 'min(19rem, 85vw)',
+      height: '100dvh',
+      autoFocus: 'first-tabbable',
+      restoreFocus: true,
     });
   }
 

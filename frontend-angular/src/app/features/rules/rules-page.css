@@ -1,9 +1,12 @@
 .body {
   display: flex;
   flex-direction: column;
-  gap: var(--space-12);
-  max-width: 44rem;
-  padding-block: var(--space-8) var(--space-16);
+  gap: var(--space-6);
+  padding-block: var(--space-6) var(--space-16);
+}
+
+.body > * {
+  max-width: 52rem;
 }
 
 section {

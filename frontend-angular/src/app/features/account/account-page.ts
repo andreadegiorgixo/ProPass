@@ -10,19 +10,17 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
 
 import { errorMessage, errorStatus } from '../../core/api/api-error';
-import { avatarImageUrl } from '../../core/api/avatar-api';
 import { AccountUpdate } from '../../core/api/models';
 import { SessionService } from '../../core/session/session-service';
 import { focusFirstInvalid, requiredText, visibleError } from '../../shared/forms/form-helpers';
-import { Avatar } from '../../shared/ui/avatar';
 import { Button } from '../../shared/ui/button';
 import { Field, InputDirective } from '../../shared/ui/field';
-import { Icon } from '../../shared/ui/icon';
 import { Notice } from '../../shared/ui/notice';
+import { PageHero } from '../../shared/ui/page-hero';
 import { PasswordInput } from '../../shared/ui/password-input';
 import { ToastService } from '../../shared/ui/toast';
 import { AvatarSettings } from './avatar/avatar-settings';
@@ -44,15 +42,13 @@ const PROFILE_MESSAGES = {
   selector: 'pp-account-page',
   imports: [
     ReactiveFormsModule,
-    RouterLink,
     DatePipe,
+    PageHero,
     Button,
     Field,
     InputDirective,
     PasswordInput,
     Notice,
-    Icon,
-    Avatar,
     AvatarSettings,
     ChangePassword,
     RecoverySettings,
@@ -64,47 +60,23 @@ const PROFILE_MESSAGES = {
   styleUrl: './account-page.css',
   template: `
     @if (account(); as current) {
-      <div class="hero">
-        <div class="pp-wrap">
-          <a class="back" routerLink="/vault">
-            <pp-icon name="arrow-left" [size]="18" />
-            Le tue password
-          </a>
-          <div class="who">
-            <button
-              type="button"
-              class="photo"
-              aria-label="Carica una foto del profilo"
-              title="Carica una foto"
-              (click)="avatarSettings.chooseFile()"
-            >
-              <pp-avatar
-                [name]="current.username"
-                [color]="current.avatarColore"
-                [src]="imageUrl()"
-              />
-              <span class="badge"><pp-icon name="camera" [size]="16" /></span>
-            </button>
-            <div>
-              <h1 class="title">Account</h1>
-              <p class="meta">
-                {{ current.username }}, creato il {{ current.creazioneAccount | date: 'd MMM y' }}
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
+      <pp-page-hero
+        title="Account"
+        [subtitle]="
+          current.username + ', creato il ' + (current.creazioneAccount | date: 'd MMM y')
+        "
+      />
 
       <div class="pp-wrap body">
-        <section class="setting" aria-labelledby="avatar-title">
+        <section class="pp-card setting" aria-labelledby="avatar-title">
           <div class="intro">
             <h2 id="avatar-title" class="section-title">Immagine del profilo</h2>
             <p class="text">Scegli un colore per la tua iniziale, o carica una foto.</p>
           </div>
-          <pp-avatar-settings #avatarSettings class="form" />
+          <pp-avatar-settings class="form" />
         </section>
 
-        <section class="setting" aria-labelledby="profile-title">
+        <section class="pp-card setting" aria-labelledby="profile-title">
           <div class="intro">
             <h2 id="profile-title" class="section-title">Dati personali</h2>
             <p class="text">Username ed email con cui accedi.</p>
@@ -162,7 +134,7 @@ const PROFILE_MESSAGES = {
           </form>
         </section>
 
-        <section class="setting" aria-labelledby="password-title">
+        <section class="pp-card setting" aria-labelledby="password-title">
           <div class="intro">
             <h2 id="password-title" class="section-title">Password principale</h2>
             <p class="text">Quella che apre ProPass. Non la conosce nessuno, nemmeno il server.</p>
@@ -170,7 +142,7 @@ const PROFILE_MESSAGES = {
           <pp-change-password class="form" (changed)="sessions.reload()" />
         </section>
 
-        <section class="setting" aria-labelledby="recovery-title">
+        <section class="pp-card setting" aria-labelledby="recovery-title">
           <div class="intro">
             <h2 id="recovery-title" class="section-title">Chiave di recupero</h2>
             <p class="text">L'unico modo per rientrare se dimentichi la password principale.</p>
@@ -178,7 +150,7 @@ const PROFILE_MESSAGES = {
           <pp-recovery-settings class="form" />
         </section>
 
-        <section class="setting" aria-labelledby="two-factor-title">
+        <section class="pp-card setting" aria-labelledby="two-factor-title">
           <div class="intro">
             <h2 id="two-factor-title" class="section-title">Verifica in due passaggi</h2>
             <p class="text">Oltre alla password, per entrare serve un codice dal tuo telefono.</p>
@@ -186,7 +158,7 @@ const PROFILE_MESSAGES = {
           <pp-two-factor class="form" />
         </section>
 
-        <section class="setting" aria-labelledby="session-title">
+        <section class="pp-card setting" aria-labelledby="session-title">
           <div class="intro">
             <h2 id="session-title" class="section-title">Dispositivi collegati</h2>
             <p class="text">Dove il tuo account è aperto in questo momento.</p>
@@ -199,7 +171,7 @@ const PROFILE_MESSAGES = {
           </div>
         </section>
 
-        <section class="setting" aria-labelledby="delete-title">
+        <section class="pp-card setting" aria-labelledby="delete-title">
           <div class="intro">
             <h2 id="delete-title" class="section-title section-title--danger">Elimina account</h2>
             <p class="text">
@@ -221,7 +193,6 @@ export class AccountPage {
   private readonly fb = inject(NonNullableFormBuilder);
 
   protected readonly account = this.session.account;
-  protected readonly imageUrl = computed(() => avatarImageUrl(this.session.account()));
 
   // ---- Dati personali ----
 

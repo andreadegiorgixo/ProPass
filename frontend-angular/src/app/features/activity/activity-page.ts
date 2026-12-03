@@ -38,8 +38,11 @@ interface Row extends ActivityDto {
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .body {
-      max-width: 52rem;
       padding-block: var(--space-6) var(--space-16);
+    }
+
+    .body > * {
+      max-width: 64rem;
     }
 
     .filters {
@@ -63,7 +66,7 @@ interface Row extends ActivityDto {
       padding: 0 var(--space-3);
       border: 1.5px solid var(--color-border-control);
       border-radius: var(--radius-pill);
-      background: var(--color-surface);
+      background: var(--color-bg);
       color: var(--color-text);
       font: inherit;
     }
@@ -104,58 +107,62 @@ interface Row extends ActivityDto {
     />
 
     <div class="pp-wrap body">
-      @if (error(); as message) {
-        <div class="state" role="alert">
-          <p>{{ message }}</p>
-          <button ppButton variant="secondary" type="button" (click)="load()">Riprova</button>
-        </div>
-      } @else if (shown(); as list) {
-        <div class="filters">
-          <label class="filter">
-            Tipo
-            <select (change)="group.set($any($event.target).value)">
-              @for (option of groups; track option.value) {
-                <option [value]="option.value" [selected]="group() === option.value">
-                  {{ option.label }}
-                </option>
-              }
-            </select>
-          </label>
-          <label class="filter">
-            Periodo
-            <select (change)="days.set(+$any($event.target).value)">
-              @for (option of periods; track option.days) {
-                <option [value]="option.days" [selected]="days() === option.days">
-                  {{ option.label }}
-                </option>
-              }
-            </select>
-          </label>
-        </div>
-        <ul>
-          @for (row of list; track row.id) {
-            <li class="row" [class.row--warning]="row.warning">
-              <p class="what">
-                <strong>{{ row.label }}</strong>
-                @if (row.name) {
-                  · {{ row.name }}
+      <div class="pp-card">
+        @if (error(); as message) {
+          <div class="state" role="alert">
+            <p>{{ message }}</p>
+            <button ppButton variant="secondary" type="button" (click)="load()">Riprova</button>
+          </div>
+        } @else if (shown(); as list) {
+          <div class="filters">
+            <label class="filter">
+              Tipo
+              <select (change)="group.set($any($event.target).value)">
+                @for (option of groups; track option.value) {
+                  <option [value]="option.value" [selected]="group() === option.value">
+                    {{ option.label }}
+                  </option>
                 }
-              </p>
-              <p class="meta">
-                {{ row.quando | date: 'd MMM y, HH:mm' }} · {{ row.browser }} · {{ row.ip }}
-              </p>
-            </li>
-          } @empty {
-            <li class="state">
-              {{
-                rows()?.length ? 'Nessuna attività con questi filtri.' : 'Ancora nessuna attività.'
-              }}
-            </li>
-          }
-        </ul>
-      } @else {
-        <p class="state" role="status">Caricamento delle attività…</p>
-      }
+              </select>
+            </label>
+            <label class="filter">
+              Periodo
+              <select (change)="days.set(+$any($event.target).value)">
+                @for (option of periods; track option.days) {
+                  <option [value]="option.days" [selected]="days() === option.days">
+                    {{ option.label }}
+                  </option>
+                }
+              </select>
+            </label>
+          </div>
+          <ul>
+            @for (row of list; track row.id) {
+              <li class="row" [class.row--warning]="row.warning">
+                <p class="what">
+                  <strong>{{ row.label }}</strong>
+                  @if (row.name) {
+                    · {{ row.name }}
+                  }
+                </p>
+                <p class="meta">
+                  {{ row.quando | date: 'd MMM y, HH:mm' }} · {{ row.browser }} · {{ row.ip }}
+                </p>
+              </li>
+            } @empty {
+              <li class="state">
+                {{
+                  rows()?.length
+                    ? 'Nessuna attività con questi filtri.'
+                    : 'Ancora nessuna attività.'
+                }}
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="state" role="status">Caricamento delle attività…</p>
+        }
+      </div>
     </div>
   `,
 })

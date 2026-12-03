@@ -1,30 +1,29 @@
-<section aria-labelledby="vault-title">
-  <div class="hero">
-    <div class="pp-wrap">
-      <div class="head">
-        <div class="head-text">
-          <h1 #title id="vault-title" class="title" tabindex="-1">Le tue password</h1>
-          <!-- Altezza riservata: il conteggio che compare non sposta ciò che sta sotto. -->
-          <p class="count">{{ countLabel() }}</p>
-        </div>
-        <!-- Con il vault vuoto l'unico bottone primario è quello dell'invito qui sotto. -->
-        @if (vault.total() !== null && vault.view() !== 'empty') {
-          <div class="head-actions">
-            <a ppButton variant="inverse-ghost" routerLink="/importa-esporta">
-              <pp-icon name="sheet" />
-              Importa ed esporta
-            </a>
-            <button ppButton class="new" variant="inverse" type="button" (click)="openCreate()">
-              <pp-icon name="plus" />
-              Nuova password
-            </button>
-          </div>
-        }
+<section aria-label="Le tue password">
+  <pp-page-hero #head title="Le tue password" crumb="Password" [subtitle]="countLabel()">
+    <!-- Con il vault vuoto l'unico bottone primario è quello dell'invito qui sotto. -->
+    @if (vault.total() !== null && vault.view() !== 'empty') {
+      <div class="head-actions hero-actions">
+        <button ppButton class="new" type="button" (click)="openCreate()">
+          <pp-icon name="plus" />
+          Nuova password
+        </button>
+        <a ppButton variant="secondary" routerLink="/importa-esporta">
+          <pp-icon name="sheet" />
+          Importa ed esporta
+        </a>
       </div>
+    }
+  </pp-page-hero>
 
+  <div class="pp-wrap body">
+    @if ((vault.total() ?? 0) > 0) {
+      <pp-stat-grid [items]="vault.entries()" [analysis]="analysis()" />
+    }
+
+    <div class="pp-card list">
       <div class="search" role="search">
         <label class="sr-only" for="vault-search">Cerca nelle tue password</label>
-        <pp-icon class="search-icon" name="search" [size]="24" />
+        <pp-icon class="search-icon" name="search" [size]="22" />
         <input
           #search
           id="vault-search"
@@ -71,98 +70,98 @@
           </label>
         }
       </fieldset>
-    </div>
-  </div>
 
-  <div class="pp-wrap results">
-    <pp-vault-filter-bar />
+      <pp-vault-filter-bar />
 
-    @if (vault.term() !== '' && vault.view() === 'list') {
-      <p class="summary" role="status">
-        {{ vault.shown().length }}
-        {{ vault.shown().length === 1 ? 'risultato' : 'risultati' }} per «{{ vault.term() }}»
-      </p>
-    }
-
-    @switch (vault.view()) {
-      @case ('loading') {
-        <ul class="rows" aria-hidden="true">
-          @for (n of placeholders; track n) {
-            <li class="skeleton">
-              <span class="skeleton-block skeleton-tile"></span>
-              <span class="skeleton-text">
-                <span class="skeleton-block skeleton-line"></span>
-                <span class="skeleton-block skeleton-line skeleton-line--short"></span>
-              </span>
-            </li>
-          }
-        </ul>
-        <p class="sr-only" role="status">Caricamento delle password</p>
+      @if (vault.term() !== '' && vault.view() === 'list') {
+        <p class="summary" role="status">
+          {{ vault.shown().length }}
+          {{ vault.shown().length === 1 ? 'risultato' : 'risultati' }} per «{{ vault.term() }}»
+        </p>
       }
 
-      @case ('error') {
-        <div class="state" role="alert">
-          <h2 class="state-title">Non riusciamo a caricare le tue password</h2>
-          <p class="state-text">{{ vault.errorMessage() }}</p>
-          <button ppButton variant="secondary" type="button" (click)="vault.reload()">
-            Riprova
-          </button>
-        </div>
-      }
+      @switch (vault.view()) {
+        @case ('loading') {
+          <ul class="rows" aria-hidden="true">
+            @for (n of placeholders; track n) {
+              <li class="skeleton">
+                <span class="skeleton-block skeleton-tile"></span>
+                <span class="skeleton-text">
+                  <span class="skeleton-block skeleton-line"></span>
+                  <span class="skeleton-block skeleton-line skeleton-line--short"></span>
+                </span>
+              </li>
+            }
+          </ul>
+          <p class="sr-only" role="status">Caricamento delle password</p>
+        }
 
-      @case ('empty') {
-        <div class="state">
-          <pp-mark class="state-mark" />
-          <h2 class="state-title">Non hai ancora password salvate</h2>
-          <p class="state-text">Aggiungi la prima per ritrovarla qui, o importale da un foglio.</p>
-          <div class="state-actions">
-            <button ppButton type="button" (click)="openCreate()">
-              <pp-icon name="plus" />
-              Nuova password
+        @case ('error') {
+          <div class="state" role="alert">
+            <h2 class="state-title">Non riusciamo a caricare le tue password</h2>
+            <p class="state-text">{{ vault.errorMessage() }}</p>
+            <button ppButton variant="secondary" type="button" (click)="vault.reload()">
+              Riprova
             </button>
-            <a ppButton variant="secondary" routerLink="/importa-esporta">
-              <pp-icon name="upload" />
-              Importa da Excel o Google Fogli
-            </a>
           </div>
-        </div>
-      }
+        }
 
-      @case ('filtered-out') {
-        <div class="state">
-          <h2 class="state-title">Nessuna password con questi filtri</h2>
-          <button ppButton variant="secondary" type="button" (click)="resetFilters()">
-            Togli i filtri
-          </button>
-        </div>
-      }
+        @case ('empty') {
+          <div class="state">
+            <pp-mark class="state-mark" />
+            <h2 class="state-title">Non hai ancora password salvate</h2>
+            <p class="state-text">
+              Aggiungi la prima per ritrovarla qui, o importale da un foglio.
+            </p>
+            <div class="state-actions">
+              <button ppButton type="button" (click)="openCreate()">
+                <pp-icon name="plus" />
+                Nuova password
+              </button>
+              <a ppButton variant="secondary" routerLink="/importa-esporta">
+                <pp-icon name="upload" />
+                Importa da Excel o Google Fogli
+              </a>
+            </div>
+          </div>
+        }
 
-      @case ('no-results') {
-        <div class="state">
-          <h2 class="state-title">Nessuna password trovata per «{{ vault.term() }}»</h2>
-          <p class="state-text">Controlla come l'hai scritto o cambia il filtro.</p>
-          <button ppButton variant="secondary" type="button" (click)="clearSearch()">
-            Svuota ricerca
-          </button>
-        </div>
-      }
+        @case ('filtered-out') {
+          <div class="state">
+            <h2 class="state-title">Nessuna password con questi filtri</h2>
+            <button ppButton variant="secondary" type="button" (click)="resetFilters()">
+              Togli i filtri
+            </button>
+          </div>
+        }
 
-      @default {
-        <ul class="rows" [attr.aria-busy]="vault.busy()" [class.rows--busy]="vault.busy()">
-          @for (item of vault.shown(); track item.id) {
-            <li>
-              <pp-password-row
-                [item]="item"
-                [selected]="editingId() === item.id"
-                [terms]="terms()"
-                (edit)="openEdit($event)"
-                (remove)="remove($event)"
-                (favorite)="toggleFavorite($event)"
-              />
-            </li>
-          }
-        </ul>
+        @case ('no-results') {
+          <div class="state">
+            <h2 class="state-title">Nessuna password trovata per «{{ vault.term() }}»</h2>
+            <p class="state-text">Controlla come l'hai scritto o cambia il filtro.</p>
+            <button ppButton variant="secondary" type="button" (click)="clearSearch()">
+              Svuota ricerca
+            </button>
+          </div>
+        }
+
+        @default {
+          <ul class="rows" [attr.aria-busy]="vault.busy()" [class.rows--busy]="vault.busy()">
+            @for (item of vault.shown(); track item.id) {
+              <li>
+                <pp-password-row
+                  [item]="item"
+                  [selected]="editingId() === item.id"
+                  [terms]="terms()"
+                  (edit)="openEdit($event)"
+                  (remove)="remove($event)"
+                  (favorite)="toggleFavorite($event)"
+                />
+              </li>
+            }
+          </ul>
+        }
       }
-    }
+    </div>
   </div>
 </section>

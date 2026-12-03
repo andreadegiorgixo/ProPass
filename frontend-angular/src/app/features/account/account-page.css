@@ -2,113 +2,19 @@
   display: block;
 }
 
-/* ---- Testata viola ---- */
-
-.hero {
-  padding-bottom: var(--space-10);
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-}
-
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--icon-button-size);
-  margin-left: calc(var(--space-3) * -1);
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-pill);
-  color: var(--color-on-primary);
-  font-weight: var(--weight-medium);
-  text-decoration: none;
-  transition: background-color var(--motion-fast);
-}
-
-.back:focus-visible {
-  outline-color: var(--color-accent);
-}
-
-@media (hover: hover) {
-  .back:hover {
-    background: rgb(255 255 255 / 0.14);
-    color: var(--color-on-primary);
-  }
-}
-
-.who {
-  display: flex;
-  align-items: center;
-  gap: var(--space-5);
-  margin-top: var(--space-6);
-}
-
-/* L'avatar grande è anche la scorciatoia per caricare una foto. */
-.photo {
-  position: relative;
-  flex: none;
-  padding: 0;
-  background: transparent;
-  border: 0;
-  border-radius: 50%;
-}
-
-.photo:focus-visible {
-  outline-color: var(--color-accent);
-}
-
-.photo pp-avatar {
-  --avatar-size: 5rem;
-}
-
-.badge {
-  position: absolute;
-  right: -0.25rem;
-  bottom: -0.25rem;
-  display: grid;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  background: var(--color-accent);
-  border: 3px solid var(--color-primary);
-  border-radius: 50%;
-  color: var(--color-on-accent);
-  transition: transform var(--motion-fast) var(--ease-out);
-}
-
-@media (hover: hover) {
-  .photo:hover .badge {
-    transform: scale(1.12);
-  }
-}
-
-.title {
-  font-size: var(--text-display);
-  letter-spacing: var(--tracking-display);
-  line-height: var(--leading-display);
-}
-
-.meta {
-  margin-top: var(--space-2);
-  color: var(--color-on-primary-muted);
-  font-size: var(--text-18);
-  overflow-wrap: anywhere;
-}
-
-/* ---- Impostazioni: a sinistra cosa sono, a destra come si cambiano ---- */
+/* ---- Impostazioni: una scheda ciascuna, a sinistra cosa sono, a destra come si cambiano ---- */
 
 .body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding-top: var(--space-6);
   padding-bottom: var(--space-16);
 }
 
 .setting {
   display: grid;
   gap: var(--space-5);
-  padding-block: var(--space-8);
-  border-top: 1px solid var(--color-border);
-}
-
-.setting:first-child {
-  border-top: 0;
 }
 
 .section-title {
@@ -143,6 +49,6 @@
 @media (min-width: 52rem) {
   .setting {
     grid-template-columns: minmax(0, 17rem) minmax(0, 26rem);
-    column-gap: var(--space-16);
+    column-gap: var(--space-10);
   }
 }

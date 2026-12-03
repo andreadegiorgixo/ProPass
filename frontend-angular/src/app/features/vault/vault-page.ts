@@ -18,7 +18,10 @@ import { ConfirmService } from '../../shared/ui/confirm';
 import { Icon } from '../../shared/ui/icon';
 import { IconButton } from '../../shared/ui/icon-button';
 import { Mark } from '../../shared/ui/mark';
+import { PageHero } from '../../shared/ui/page-hero';
 import { ToastService } from '../../shared/ui/toast';
+import { liveAnalysis } from '../security/live-analysis';
+import { StatGrid } from '../security/stat-grid';
 import { PasswordEditor } from './password-editor';
 import { PasswordRow, RowTerms } from './password-row';
 import { VaultFilterBar } from './vault-filter-bar';
@@ -27,7 +30,17 @@ import { SearchFilter, VaultService } from './vault-service';
 
 @Component({
   selector: 'pp-vault-page',
-  imports: [RouterLink, Button, IconButton, Icon, Mark, PasswordRow, VaultFilterBar],
+  imports: [
+    RouterLink,
+    Button,
+    IconButton,
+    Icon,
+    Mark,
+    PageHero,
+    PasswordRow,
+    StatGrid,
+    VaultFilterBar,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './vault-page.html',
   styleUrl: './vault-page.css',
@@ -39,6 +52,7 @@ export class VaultPage {
   private readonly confirmService = inject(ConfirmService);
   private readonly toast = inject(ToastService);
   private readonly document = inject(DOCUMENT);
+  protected readonly analysis = liveAnalysis(this.vault.entries);
 
   protected readonly filters: readonly { value: SearchFilter; label: string }[] = [
     { value: 'tutto', label: 'Tutto' },
@@ -74,7 +88,7 @@ export class VaultPage {
   });
 
   private readonly searchField = viewChild.required<ElementRef<HTMLInputElement>>('search');
-  private readonly title = viewChild.required<ElementRef<HTMLElement>>('title');
+  private readonly head = viewChild.required<PageHero>('head');
 
   // ---------------------------------------------------------------- ricerca
 
@@ -135,7 +149,7 @@ export class VaultPage {
       next: () => {
         this.toast.success('Password spostata nel cestino');
         // La riga non c'è più: il focus riparte dal titolo, non dal nulla.
-        this.title().nativeElement.focus();
+        this.head().focusTitle();
       },
       error: (error: unknown) =>
         this.toast.error(errorMessage(error, 'Non è stato possibile eliminare la password.')),

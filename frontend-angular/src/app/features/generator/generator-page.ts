@@ -16,9 +16,12 @@ import { PasswordGenerator } from './password-generator';
     .body {
       display: flex;
       flex-direction: column;
-      gap: var(--space-12);
-      max-width: 44rem;
-      padding-block: var(--space-8) var(--space-16);
+      gap: var(--space-6);
+      padding-block: var(--space-6) var(--space-16);
+    }
+
+    .body > * {
+      max-width: 52rem;
     }
 
     .history-head {
@@ -57,10 +60,12 @@ import { PasswordGenerator } from './password-generator';
     <pp-page-hero title="Generatore" subtitle="Password nuove, create qui nel tuo browser." />
 
     <div class="pp-wrap body">
-      <pp-generator />
+      <div class="pp-card">
+        <pp-generator />
+      </div>
 
       @if (history.entries().length > 0) {
-        <section aria-labelledby="history-title">
+        <section class="pp-card" aria-labelledby="history-title">
           <div class="history-head">
             <h2 id="history-title" class="history-title">Copiate di recente</h2>
             <button ppButton variant="ghost" type="button" (click)="clear()">Svuota</button>

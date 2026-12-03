@@ -32,7 +32,7 @@ interface Choice {
     />
 
     <div class="pp-wrap body">
-      <section aria-labelledby="look-title">
+      <section class="pp-card" aria-labelledby="look-title">
         <h2 id="look-title" class="title">Aspetto</h2>
 
         @for (choice of choices; track choice.key) {
@@ -92,7 +92,7 @@ interface Choice {
         </label>
       </section>
 
-      <section aria-labelledby="safety-title">
+      <section class="pp-card" aria-labelledby="safety-title">
         <h2 id="safety-title" class="title">Appunti</h2>
         <label class="field">
           <span>Secondi prima di svuotare gli appunti dopo una copia</span>
@@ -108,7 +108,7 @@ interface Choice {
         </label>
       </section>
 
-      <section aria-labelledby="lock-title">
+      <section class="pp-card" aria-labelledby="lock-title">
         <h2 id="lock-title" class="title">Blocco automatico</h2>
         <label class="field">
           <span>Minuti di inattività prima di bloccare ProPass</span>
@@ -124,7 +124,7 @@ interface Choice {
         </label>
       </section>
 
-      <button ppButton variant="secondary" type="button" (click)="restore()">
+      <button ppButton class="restore" variant="secondary" type="button" (click)="restore()">
         Ripristina le impostazioni iniziali
       </button>
     </div>

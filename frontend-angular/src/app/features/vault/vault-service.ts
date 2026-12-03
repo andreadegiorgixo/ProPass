@@ -94,6 +94,8 @@ export class VaultService {
   /** Tutto il vault decifrato, ordinato per nome. */
   private readonly all = signal<PasswordDto[]>([]);
   private readonly loaded = signal(false);
+  /** Tutte le voci, qualunque siano ricerca e filtri: servono ai numeri in cima alla pagina. */
+  readonly entries = this.all.asReadonly();
 
   /** Risultati mostrati e testo a cui si riferiscono (può essere indietro rispetto a `query`). */
   readonly items = computed(() => {

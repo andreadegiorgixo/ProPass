@@ -66,52 +66,54 @@ import { daysLeft } from './days-left';
     <pp-page-hero title="Cestino" subtitle="Le password restano qui per 30 giorni." />
 
     <div class="pp-wrap body">
-      @if (error(); as message) {
-        <div class="state" role="alert">
-          <p>{{ message }}</p>
-          <button ppButton variant="secondary" type="button" (click)="load()">Riprova</button>
-        </div>
-      } @else if (items(); as list) {
-        @if (list.length === 0) {
-          <div class="state">
-            <h2 class="name">Il cestino è vuoto</h2>
-            <p class="state-text">Le password che elimini compaiono qui.</p>
+      <div class="pp-card">
+        @if (error(); as message) {
+          <div class="state" role="alert">
+            <p>{{ message }}</p>
+            <button ppButton variant="secondary" type="button" (click)="load()">Riprova</button>
           </div>
+        } @else if (items(); as list) {
+          @if (list.length === 0) {
+            <div class="state">
+              <h2 class="name">Il cestino è vuoto</h2>
+              <p class="state-text">Le password che elimini compaiono qui.</p>
+            </div>
+          } @else {
+            <div class="tools">
+              <button ppButton variant="danger-outline" type="button" (click)="emptyAll()">
+                Svuota il cestino
+              </button>
+            </div>
+            <ul>
+              @for (item of list; track item.id) {
+                <li class="row">
+                  <div class="info">
+                    <h2 class="name">{{ item.nomePassword }}</h2>
+                    <p class="meta">
+                      {{ item.username }} · eliminata il {{ item.eliminataIl | date: 'd MMM y' }} ·
+                      {{ remaining(item) }}
+                    </p>
+                  </div>
+                  <button ppButton variant="secondary" type="button" (click)="restore(item)">
+                    <pp-icon name="restore" [size]="18" />
+                    Ripristina
+                  </button>
+                  <button
+                    ppIconButton
+                    type="button"
+                    [label]="'Cancella per sempre ' + item.nomePassword"
+                    (click)="destroy(item)"
+                  >
+                    <pp-icon name="trash" />
+                  </button>
+                </li>
+              }
+            </ul>
+          }
         } @else {
-          <div class="tools">
-            <button ppButton variant="danger-outline" type="button" (click)="emptyAll()">
-              Svuota il cestino
-            </button>
-          </div>
-          <ul>
-            @for (item of list; track item.id) {
-              <li class="row">
-                <div class="info">
-                  <h2 class="name">{{ item.nomePassword }}</h2>
-                  <p class="meta">
-                    {{ item.username }} · eliminata il {{ item.eliminataIl | date: 'd MMM y' }} ·
-                    {{ remaining(item) }}
-                  </p>
-                </div>
-                <button ppButton variant="secondary" type="button" (click)="restore(item)">
-                  <pp-icon name="restore" [size]="18" />
-                  Ripristina
-                </button>
-                <button
-                  ppIconButton
-                  type="button"
-                  [label]="'Cancella per sempre ' + item.nomePassword"
-                  (click)="destroy(item)"
-                >
-                  <pp-icon name="trash" />
-                </button>
-              </li>
-            }
-          </ul>
+          <p class="state" role="status">Caricamento del cestino…</p>
         }
-      } @else {
-        <p class="state" role="status">Caricamento del cestino…</p>
-      }
+      </div>
     </div>
   `,
 })

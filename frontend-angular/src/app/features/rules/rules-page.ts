@@ -23,7 +23,7 @@ const TYPE_LABELS = { password: 'Password', passphrase: 'Passphrase', pin: 'PIN'
     <pp-page-hero title="Regole" subtitle="Come nascono le tue password nuove." />
 
     <div class="pp-wrap body">
-      <section aria-labelledby="profiles-title">
+      <section class="pp-card" aria-labelledby="profiles-title">
         <h2 id="profiles-title" class="title">Profili</h2>
         <ul>
           @for (profile of preferences.rules().profiles; track profile.id) {
@@ -74,7 +74,7 @@ const TYPE_LABELS = { password: 'Password', passphrase: 'Passphrase', pin: 'PIN'
       </section>
 
       @if (draft(); as current) {
-        <section class="editor" aria-labelledby="editor-title">
+        <section class="pp-card editor" aria-labelledby="editor-title">
           <h2 id="editor-title" class="title">
             {{ editingId() ? 'Modifica profilo' : 'Nuovo profilo' }}
           </h2>
@@ -107,7 +107,7 @@ const TYPE_LABELS = { password: 'Password', passphrase: 'Passphrase', pin: 'PIN'
         </section>
       }
 
-      <section aria-labelledby="domains-title">
+      <section class="pp-card" aria-labelledby="domains-title">
         <h2 id="domains-title" class="title">Siti con un profilo proprio</h2>
         <p class="muted">Quando generi una password per quel sito si parte dal profilo scelto.</p>
         <ul>

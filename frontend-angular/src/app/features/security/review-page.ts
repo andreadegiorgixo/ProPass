@@ -34,12 +34,12 @@ import { SecurityStore } from './security-store';
         </div>
       } @else if (queue(); as ids) {
         @if (index() >= ids.length) {
-          <div class="state">
+          <div class="pp-card state">
             <h2 class="title">Revisione completata</h2>
             <a ppButton routerLink="/sicurezza">Torna a Sicurezza</a>
           </div>
         } @else {
-          <section aria-live="polite">
+          <section class="pp-card" aria-live="polite">
             <p class="muted">Problema {{ index() + 1 }} di {{ ids.length }}</p>
             @if (current(); as item) {
               <h2 class="title">{{ item.nomePassword }}</h2>

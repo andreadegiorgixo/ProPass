@@ -29,7 +29,6 @@ interface Section {
       <div class="actions hero-actions">
         <button
           ppButton
-          variant="inverse"
           type="button"
           [loading]="store.checking()"
           [disabled]="store.checking() || !store.items()"
@@ -38,7 +37,7 @@ interface Section {
           Controlla le violazioni
         </button>
         @if (reviewable()) {
-          <a ppButton variant="inverse-ghost" routerLink="/revisione">Revisione guidata</a>
+          <a ppButton variant="secondary" routerLink="/revisione">Revisione guidata</a>
         }
       </div>
     </pp-page-hero>
@@ -71,7 +70,7 @@ interface Section {
           }
         </div>
 
-        <section aria-labelledby="score-title">
+        <section class="pp-card" aria-labelledby="score-title">
           <h2 id="score-title" class="title">Punteggio</h2>
           <p class="score">
             <strong>{{ analysis.health }}</strong> su 100
@@ -82,7 +81,7 @@ interface Section {
         </section>
 
         @for (section of sections(); track section.issue) {
-          <section [attr.aria-labelledby]="'issue-' + section.issue">
+          <section class="pp-card" [attr.aria-labelledby]="'issue-' + section.issue">
             <h2 class="title" [id]="'issue-' + section.issue">
               {{ info[section.issue].plural }} ({{ section.count }})
             </h2>
@@ -120,7 +119,7 @@ interface Section {
             }
           </section>
         } @empty {
-          <p class="state">Nessun problema rilevato.</p>
+          <p class="pp-card state">Nessun problema rilevato.</p>
         }
       } @else {
         <p class="state" role="status">Analisi in corso…</p>

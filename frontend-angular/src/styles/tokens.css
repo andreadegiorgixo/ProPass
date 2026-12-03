@@ -15,7 +15,6 @@
   --color-primary-hover: #2a0c5e;
   --color-on-primary: #ffffff;
   --color-on-primary-muted: rgb(255 255 255 / 0.78);
-  --color-on-primary-line: rgb(255 255 255 / 0.45);
   /* Sfumature chiare del viola: riga sotto il puntatore, selezione, tessere. */
   --color-primary-soft: #f5f0fd;
   --color-primary-tint: #e6dcf8;
@@ -55,7 +54,9 @@
   --text-18: 1.125rem;
   --text-24: 1.5rem;
   --text-32: 2rem;
-  /* Titoli di pagina: crescono con lo schermo, da 40px a 72px. */
+  /* Titoli di pagina: crescono con lo schermo, da 28px a 36px. */
+  --text-page: clamp(1.75rem, 1.5rem + 1vw, 2.25rem);
+  /* Il titolone: solo accesso e punteggio di sicurezza. */
   --text-display: clamp(2.5rem, 1.6rem + 4vw, 4.5rem);
 
   --weight-regular: 400;
@@ -87,15 +88,19 @@
   --radius-row: 16px;
   --radius-search: 20px;
   --radius-panel: 24px;
+  --radius-card: 14px;
   --control-height: 3rem;
   --field-height: 3.25rem;
   --icon-button-size: 2.75rem;
   --search-height: 4rem;
-  /* L'unica ombra: per ciò che galleggia (menu, pannello, finestre). */
+  /* Due ombre: appena accennata per le schede, marcata per ciò che galleggia. */
+  --shadow-card: 0 2px 10px rgb(30 10 70 / 0.06);
   --shadow-floating: 0 8px 32px rgb(30 10 70 / 0.18);
 
   /* ---- Layout ---- */
-  --content-max: 64rem;
+  --content-max: 82rem;
+  --sidebar-width: 17rem;
+  --header-height: 5rem;
   --gutter: 1rem;
 
   /* ---- Movimento ---- */
