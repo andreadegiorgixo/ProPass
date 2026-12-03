@@ -25,6 +25,10 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @Configuration
 public class SecurityConfig {
 
+    /** Le sole richieste che si possono fare senza aver già fatto l'accesso. */
+    private static final List<String> SENZA_SESSIONE = List.of(
+            "/account", "/auth/prelogin", "/auth/login", "/auth/recupero/inizia", "/auth/recupero/completa");
+
     // ---------------------- HASH DELLE PASSWORD (ARGON2ID) ----------------------
 
     @Bean
@@ -39,16 +43,16 @@ public class SecurityConfig {
         http
             .cors(Customizer.withDefaults())
             // CSRF con cookie XSRF-TOKEN leggibile da Angular, che lo rimanda nell'header X-XSRF-TOKEN.
-            // Registrazione e login sono esclusi: in quel momento l'utente non ha ancora una sessione.
+            // Registrazione, accesso e recupero sono esclusi: in quel momento non c'è ancora una sessione.
             .csrf(csrf -> csrf
                 .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
                 .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
-                .ignoringRequestMatchers(
-                    PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/account"),
-                    PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/auth/login")))
+                .ignoringRequestMatchers(SENZA_SESSIONE.stream()
+                        .map(percorso -> PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, percorso))
+                        .toArray(PathPatternRequestMatcher[]::new)))
             .addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class)
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers(HttpMethod.POST, "/account", "/auth/login").permitAll()
+                .requestMatchers(HttpMethod.POST, SENZA_SESSIONE.toArray(String[]::new)).permitAll()
                 .anyRequest().authenticated())
             // API REST: niente popup di Basic Auth né pagina di login HTML, solo 401 pulito.
             .httpBasic(AbstractHttpConfigurer::disable)

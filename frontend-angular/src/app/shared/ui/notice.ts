@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 import { Icon } from './icon';
 
-/** Messaggio a livello di modulo o di pagina: errore (rosso) o informazione (neutra). */
+/** Messaggio a livello di modulo o di pagina: errore (rosso) o informazione (lavanda). */
 @Component({
   selector: 'pp-notice',
   imports: [Icon],
@@ -17,19 +17,19 @@ import { Icon } from './icon';
       align-items: flex-start;
       gap: var(--space-3);
       padding: var(--space-3) var(--space-4);
-      background: var(--color-bg);
-      border: 1px solid var(--color-border-control);
-      border-radius: var(--radius-control);
+      background: var(--color-primary-soft);
+      border-radius: var(--radius-field);
+      color: var(--color-text);
       font-size: var(--text-14);
     }
 
     :host([data-tone='error']) {
-      border-color: var(--color-danger);
-      color: var(--color-danger);
+      background: var(--color-danger-soft);
+      color: var(--color-danger-hover);
     }
 
     :host([data-tone='info']) pp-icon {
-      color: var(--color-primary);
+      color: var(--color-primary-text);
     }
 
     pp-icon {

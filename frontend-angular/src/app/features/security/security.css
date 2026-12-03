@@ -1,0 +1,136 @@
+/* Stili comuni a Panoramica, Sicurezza e Revisione. */
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  padding-block: var(--space-8) var(--space-16);
+}
+
+.title {
+  margin-bottom: var(--space-3);
+  font-size: var(--text-24);
+}
+
+.group {
+  margin-top: var(--space-3);
+}
+
+.muted {
+  color: var(--color-text-muted);
+  font-size: var(--text-14);
+}
+
+.error {
+  color: var(--color-danger);
+  font-weight: var(--weight-medium);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.info {
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.name {
+  font-weight: var(--weight-medium);
+}
+
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  padding-block: var(--space-12);
+  text-align: center;
+}
+
+/* ---- Punteggio e robustezza ---- */
+
+.score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.score strong {
+  color: var(--color-primary-text);
+  font-size: var(--text-display);
+  letter-spacing: var(--tracking-display);
+  line-height: var(--leading-display);
+}
+
+.meter {
+  height: 0.75rem;
+  margin-top: var(--space-3);
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-muted);
+}
+
+.meter span {
+  display: block;
+  height: 100%;
+  background: var(--color-primary);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  border-block: 1px solid var(--color-border);
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-4) var(--space-2);
+  border-radius: var(--radius-field);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+a.stat:hover {
+  background: var(--color-primary-soft);
+}
+
+.stat strong {
+  font-size: var(--text-32);
+  line-height: var(--leading-title);
+}
+
+.stat--alert strong {
+  color: var(--color-danger);
+}
+
+.bar {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr 2.5rem;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 2rem;
+  font-size: var(--text-14);
+}
+
+.bar .meter {
+  margin: 0;
+}
+
+.bar span:last-child {
+  text-align: right;
+}

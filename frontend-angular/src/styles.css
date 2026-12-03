@@ -1,6 +1,8 @@
 /* Font installati da npm e serviti in locale: nessuna chiamata a servizi esterni. */
-@import '@fontsource-variable/onest/index.css';
+/* opsz.css: peso + dimensione ottica, i titoli grandi cambiano disegno rispetto al testo piccolo. */
+@import '@fontsource-variable/bricolage-grotesque/opsz.css';
 @import '@fontsource-variable/geist-mono/index.css';
 
 @import './styles/tokens.css';
 @import './styles/base.css';
+@import './styles/preferences.css';

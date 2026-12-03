@@ -17,4 +17,9 @@ public class AccountDTO {
     private String username;
     private String email;
     private LocalDate creazioneAccount;
+    private String avatarColore;
+    // Solo la versione, mai i byte: l'account è ripetuto dentro ogni password della lista.
+    private Long avatarVersione;
+    // false = account da convertire alla cifratura nel browser.
+    private boolean cifrato;
 }

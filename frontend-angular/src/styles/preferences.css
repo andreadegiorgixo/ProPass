@@ -1,0 +1,131 @@
+/*
+ * Impostazioni dell'aspetto, applicate come attributi su <html> (vedi PreferencesService).
+ * Senza scelte dell'utente non cambia nulla rispetto ai token di base.
+ */
+
+/* ---- Colore principale: il viola resta quello dei token; gli altri derivano da --brand ---- */
+
+:root[data-accent='indigo'] {
+  --brand: #2e2a8f;
+}
+:root[data-accent='blue'] {
+  --brand: #0b4a8f;
+}
+:root[data-accent='cyan'] {
+  --brand: #075e6e;
+}
+:root[data-accent='teal'] {
+  --brand: #0b5d52;
+}
+:root[data-accent='pink'] {
+  --brand: #8f1556;
+}
+:root[data-accent='orange'] {
+  --brand: #8a3b06;
+}
+:root[data-accent='graphite'] {
+  --brand: #26262c;
+}
+
+:root[data-accent]:not([data-accent='violet']) {
+  --color-primary: var(--brand);
+  --color-primary-hover: color-mix(in srgb, var(--brand) 78%, black);
+  --color-primary-mid: color-mix(in srgb, var(--brand) 68%, white);
+  --color-primary-soft: color-mix(in srgb, var(--brand) 5%, var(--color-bg));
+  --color-primary-tint: color-mix(in srgb, var(--brand) 15%, var(--color-bg));
+  --color-on-accent: var(--color-primary-hover);
+}
+
+/* ---- Tema scuro: scelto, oppure "come il sistema" ---- */
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-bg: #15121d;
+  --color-text: #f3f0fb;
+  --color-text-muted: #aca5bf;
+  --color-border: #322c42;
+  --color-border-control: #7f7896;
+  --color-surface-muted: #231f30;
+  --color-primary-soft: color-mix(in srgb, var(--color-primary) 22%, var(--color-bg));
+  --color-primary-tint: color-mix(in srgb, var(--color-primary) 48%, var(--color-bg));
+  --color-primary-text: color-mix(in srgb, var(--color-primary) 30%, white);
+  --color-primary-text-hover: color-mix(in srgb, var(--color-primary) 18%, white);
+  --color-danger: #ff9188;
+  --color-danger-hover: #ffb0a9;
+  --color-danger-soft: #3d1d1b;
+  --color-on-danger: #2b0604;
+  --color-toast-accent: var(--color-primary);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme='system'] {
+    color-scheme: dark;
+    --color-bg: #15121d;
+    --color-text: #f3f0fb;
+    --color-text-muted: #aca5bf;
+    --color-border: #322c42;
+    --color-border-control: #7f7896;
+    --color-surface-muted: #231f30;
+    --color-primary-soft: color-mix(in srgb, var(--color-primary) 22%, var(--color-bg));
+    --color-primary-tint: color-mix(in srgb, var(--color-primary) 48%, var(--color-bg));
+    --color-primary-text: color-mix(in srgb, var(--color-primary) 30%, white);
+    --color-primary-text-hover: color-mix(in srgb, var(--color-primary) 18%, white);
+    --color-danger: #ff9188;
+    --color-danger-hover: #ffb0a9;
+    --color-danger-soft: #3d1d1b;
+    --color-on-danger: #2b0604;
+    --color-toast-accent: var(--color-primary);
+  }
+}
+
+/* ---- Densità: i bersagli restano di almeno 44px ---- */
+
+:root[data-density='compact'] {
+  --control-height: 2.75rem;
+  --field-height: 2.75rem;
+  --search-height: 3.25rem;
+  --row-padding: var(--space-2) var(--space-4);
+}
+
+/* ---- Angoli ---- */
+
+:root[data-radius='square'] {
+  --radius-pill: 8px;
+  --radius-field: 6px;
+  --radius-row: 6px;
+  --radius-search: 8px;
+  --radius-panel: 8px;
+}
+
+:root[data-radius='round'] {
+  --radius-field: 22px;
+  --radius-row: 28px;
+  --radius-search: 32px;
+  --radius-panel: 32px;
+}
+
+/* ---- Caratteri delle password ---- */
+
+:root[data-password-font='standard'] {
+  --font-password: var(--font-sans);
+}
+
+:root[data-colorize='on'] [data-kind='digit'] {
+  color: var(--color-primary-text);
+}
+
+:root[data-colorize='on'] [data-kind='symbol'] {
+  color: var(--color-primary-mid);
+}
+
+/* ---- Movimento ridotto scelto dall'utente ---- */
+
+:root[data-motion='reduce'] *,
+:root[data-motion='reduce'] *::before,
+:root[data-motion='reduce'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}

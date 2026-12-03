@@ -1,6 +1,6 @@
-# ProPass – Oracle in Docker
+# ProPass – MySQL in Docker
 
-Database Oracle Free 23ai per lo sviluppo locale di ProPass.
+Database MySQL 8.4 (LTS) per lo sviluppo locale di ProPass.
 
 | File | Scopo |
 |---|---|
@@ -11,9 +11,9 @@ Database Oracle Free 23ai per lo sviluppo locale di ProPass.
 ## Comandi (da questa cartella)
 
 ```bash
-docker compose up -d        # avvia (il primo avvio impiega ~1-2 minuti)
+docker compose up -d        # avvia (il primo avvio crea database e utente)
 docker compose ps           # stato: deve diventare "healthy"
-docker compose logs -f      # log di Oracle
+docker compose logs -f      # log di MySQL
 docker compose stop         # ferma, i dati restano
 docker compose down         # rimuove il container, i dati restano nel volume
 docker compose down -v      # ATTENZIONE: cancella anche tutti i dati
@@ -21,38 +21,36 @@ docker compose down -v      # ATTENZIONE: cancella anche tutti i dati
 
 ## Porta
 
-Il database è raggiungibile sulla porta **1522** del tuo computer (cambiala con
-`ORACLE_HOST_PORT` nel file `.env` se è occupata). La porta è esposta solo su
-`127.0.0.1`: non è raggiungibile dalla rete.
+Il database è raggiungibile sulla porta **3307** del tuo computer (cambiala con
+`MYSQL_HOST_PORT` nel file `.env`). La porta è esposta solo su `127.0.0.1`: non è
+raggiungibile dalla rete.
 
-## Connessione da SQL Developer
+## Connessione da MySQL Workbench
 
 Nuova connessione (+), poi:
 
 | Campo | Valore |
 |---|---|
-| Name | `ProPass` |
-| Username | `SYSTEM` |
-| Password | il valore di `ORACLE_ADMIN_PASSWORD` nel file `.env` |
-| Connection Type | Basic |
-| Hostname | `localhost` |
-| Port | `1522` |
-| **Service name** | `PROPASS` (non "SID") |
+| Connection Name | `ProPass` |
+| Connection Method | Standard (TCP/IP) |
+| Hostname | `127.0.0.1` |
+| Port | `3307` |
+| Username | il valore di `MYSQL_USER` nel file `.env` |
+| Password | il valore di `MYSQL_PASSWORD` nel file `.env` |
+| Default Schema | `propass` |
 
-L'utente per l'applicazione non e' creato dal container: si crea da SQL Developer
-collegandosi come `SYSTEM` (Altri utenti → Crea utente) e dandogli i permessi per
-creare tabelle e sequenze (es. `CONNECT`, `RESOURCE`, `UNLIMITED TABLESPACE`).
+Per amministrare il server usa `root` con `MYSQL_ROOT_PASSWORD`.
 
-## Per Spring Boot (`application.properties`)
+## Per Spring Boot (`pass/.env`)
 
 ```properties
-spring.datasource.url=jdbc:oracle:thin:@//localhost:1522/PROPASS
-spring.datasource.username=<utente creato da te>
-spring.datasource.password=<password di quell'utente>
+DB_URL=jdbc:mysql://localhost:3307/propass
+DB_USERNAME=<MYSQL_USER>
+DB_PASSWORD=<MYSQL_PASSWORD>
 ```
 
 ## Note
 
 - Lo schema delle tabelle lo crea Flyway dall'applicazione, non questo container.
 - Le password cambiate in `.env` dopo il primo avvio **non** hanno effetto sui dati
-  già creati: servono `docker compose down -v` e un nuovo `up -d` (cancella i dati).
+  già creati: vanno cambiate anche in MySQL (`ALTER USER`).

@@ -67,7 +67,7 @@ describe('provideApiHttp', () => {
       await boot;
     }
 
-    it('un 401 su una richiesta normale chiude la sessione e porta all\'accesso', async () => {
+    it("un 401 su una richiesta normale chiude la sessione e porta all'accesso", async () => {
       await signIn();
       expect(session.isAuthenticated()).toBe(true);
       const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);

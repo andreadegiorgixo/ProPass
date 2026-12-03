@@ -1,0 +1,296 @@
+@let current = step();
+@if (current.name === 'done') {
+  <div class="done">
+    <h3 #stepTitle class="step-title" tabindex="-1">Importazione completata</h3>
+    <p role="status">{{ current.text }}.</p>
+    @if (current.discarded.length > 0) {
+      <pp-notice>
+        {{ current.discarded.length }}
+        {{ current.discarded.length === 1 ? 'riga scartata' : 'righe scartate' }}: sistemale nel
+        file e caricalo di nuovo, quelle già importate non si duplicano.
+      </pp-notice>
+      <button
+        ppButton
+        variant="secondary"
+        type="button"
+        (click)="downloadReport(current.discarded)"
+      >
+        <pp-icon name="download" />
+        Scarica il report delle righe scartate
+      </button>
+    }
+    <p class="muted">Se hai usato un file in chiaro, ora puoi eliminarlo.</p>
+    <div class="actions">
+      <a ppButton routerLink="/vault">Vai alle tue password</a>
+      <button ppButton variant="secondary" type="button" (click)="restart()">Importa altro</button>
+    </div>
+  </div>
+} @else if (current.name === 'unlock') {
+  <form class="preview narrow" (submit)="unlockBackup($event)" novalidate>
+    <div>
+      <h3 #stepTitle class="step-title" tabindex="-1">Apri il backup</h3>
+      <p class="muted source">{{ current.source }}</p>
+    </div>
+    <pp-field label="Password del backup" hint="Quella scelta quando il file è stato creato.">
+      <pp-password-input [formControl]="backupPassword" autocomplete="off" />
+    </pp-field>
+    @if (error(); as message) {
+      <pp-notice tone="error">{{ message }}</pp-notice>
+    }
+    <div class="actions">
+      <button ppButton type="submit" [loading]="reading()" [disabled]="reading()">Apri</button>
+      <button ppButton variant="secondary" type="button" [disabled]="reading()" (click)="restart()">
+        Annulla
+      </button>
+    </div>
+  </form>
+} @else if (current.name === 'mapping') {
+  <form class="preview narrow" (submit)="applyMapping($event)" novalidate>
+    <div>
+      <h3 #stepTitle class="step-title" tabindex="-1">Abbina le colonne</h3>
+      <p class="muted source">
+        {{ current.source }}: indica quale colonna del file corrisponde a ogni campo.
+      </p>
+    </div>
+    @for (column of columns; track column.value) {
+      <pp-field [label]="column.label">
+        <select ppInput (change)="setColumn(column.value, $any($event.target).value)">
+          <option value="-1" [selected]="mapping()?.[column.value] === -1">Nessuna colonna</option>
+          @for (title of current.table.header; track $index) {
+            <option [value]="$index" [selected]="mapping()?.[column.value] === $index">
+              {{ title || 'Colonna ' + ($index + 1) }}
+            </option>
+          }
+        </select>
+      </pp-field>
+    }
+    <p class="muted">Nome, Link, Username e Password sono obbligatori per ogni voce.</p>
+    @if (error(); as message) {
+      <pp-notice tone="error">{{ message }}</pp-notice>
+    }
+    <div class="actions">
+      <button ppButton type="submit" [loading]="reading()" [disabled]="reading()">
+        Mostra l'anteprima
+      </button>
+      <button ppButton variant="secondary" type="button" [disabled]="reading()" (click)="restart()">
+        Annulla
+      </button>
+    </div>
+  </form>
+} @else if (current.name === 'preview') {
+  <div class="preview">
+    <div>
+      <h3 #stepTitle class="step-title" tabindex="-1">Controlla prima di importare</h3>
+      <p class="muted source">
+        {{ current.source }}, {{ current.rows.length }}
+        {{ current.rows.length === 1 ? 'riga' : 'righe' }}
+        @if (current.preset) {
+          , formato {{ current.preset }}
+        }
+      </p>
+      @if (current.table) {
+        <button ppButton class="template" variant="ghost" type="button" (click)="editMapping()">
+          Cambia l'abbinamento delle colonne
+        </button>
+      }
+    </div>
+
+    <dl class="tally">
+      <div>
+        <dt>Nuove</dt>
+        <dd data-count="NUOVA">{{ counts().NUOVA }}</dd>
+      </div>
+      <div>
+        <dt>Diverse</dt>
+        <dd data-count="DIVERSA">{{ counts().DIVERSA }}</dd>
+      </div>
+      <div>
+        <dt>Già presenti</dt>
+        <dd data-count="IDENTICA">{{ counts().IDENTICA }}</dd>
+      </div>
+      <div>
+        <dt>Da correggere</dt>
+        <dd data-count="ERRORE">{{ counts().ERRORE }}</dd>
+      </div>
+    </dl>
+
+    @if (current.ignored.length > 0) {
+      <pp-notice>Colonne non importate: {{ current.ignored.join(', ') }}.</pp-notice>
+    }
+    @if (counts().ERRORE > 0) {
+      <pp-notice>
+        Le righe da correggere restano fuori. Sistemale nel file e caricalo di nuovo: quelle già
+        importate non si duplicano.
+      </pp-notice>
+      <button
+        ppButton
+        class="template report"
+        variant="ghost"
+        type="button"
+        (click)="downloadReport(current.rows)"
+      >
+        <pp-icon name="download" />
+        Scarica il report delle righe scartate
+      </button>
+    }
+
+    @if (counts().DIVERSA > 0) {
+      <fieldset class="strategy">
+        <legend>
+          Le voci «diverse» hanno nome, link e username di una già salvata (o di una riga
+          precedente), ma password o note diverse.
+        </legend>
+        @for (option of strategies; track option.value) {
+          <label class="option">
+            <input
+              type="radio"
+              name="import-strategy"
+              [value]="option.value"
+              [checked]="strategy() === option.value"
+              (change)="strategy.set(option.value)"
+            />
+            <span>{{ option.label }}</span>
+          </label>
+        }
+      </fieldset>
+    }
+
+    <ul class="lines" tabindex="0" aria-label="Righe del file">
+      @for (row of rows(); track row.riga) {
+        <li class="line">
+          <span class="number">Riga {{ row.riga }}</span>
+          <span class="what">
+            <span class="name">{{ row.nomePassword || 'Senza nome' }}</span>
+            <span class="detail"
+              >{{ row.username }}{{ row.username && row.link ? ', ' : '' }}{{ row.link }}</span
+            >
+            @if (row.errore) {
+              <span class="problem">{{ row.errore }}</span>
+            }
+          </span>
+          <span class="state" [attr.data-state]="row.stato">{{ stateLabels[row.stato] }}</span>
+        </li>
+      }
+    </ul>
+
+    @if (error(); as message) {
+      <pp-notice tone="error">{{ message }}</pp-notice>
+    }
+
+    <div class="actions">
+      <button
+        ppButton
+        class="confirm"
+        type="button"
+        [loading]="importing()"
+        [disabled]="importing() || changes() === 0"
+        (click)="confirm()"
+      >
+        @if (changes() === 0) {
+          Niente da importare
+        } @else {
+          Importa {{ changes() }} password
+        }
+      </button>
+      <button
+        ppButton
+        variant="secondary"
+        type="button"
+        [disabled]="importing()"
+        (click)="restart()"
+      >
+        Annulla
+      </button>
+    </div>
+  </div>
+} @else {
+  <div class="choose">
+    <div
+      class="drop"
+      [class.drop--over]="dragging()"
+      (dragover)="onDragOver($event)"
+      (dragleave)="dragging.set(false)"
+      (drop)="onDrop($event)"
+    >
+      <pp-icon class="drop-icon" name="sheet" [size]="32" />
+      <div class="drop-text">
+        <p class="drop-title">Trascina qui un file</p>
+        <p class="muted">Excel (.xlsx), CSV o backup di ProPass (.json), fino a 5 MB</p>
+      </div>
+      <input
+        #file
+        class="sr-only"
+        type="file"
+        tabindex="-1"
+        [accept]="accept"
+        (change)="onFileChosen($event)"
+      />
+      <button
+        ppButton
+        type="button"
+        [loading]="reading()"
+        [disabled]="reading()"
+        (click)="file.click()"
+      >
+        <pp-icon name="upload" />
+        Scegli un file
+      </button>
+    </div>
+
+    @if (error(); as message) {
+      <pp-notice tone="error">{{ message }}</pp-notice>
+    }
+
+    <div class="help">
+      <p class="muted">
+        Le colonne sono Nome, Link, Username, Password e Note. Vanno bene anche i file CSV esportati
+        da Chrome, Safari, Firefox, Bitwarden e LastPass. Un foglio importa al massimo 2000 righe.
+      </p>
+      <button ppButton class="template" variant="ghost" type="button" (click)="downloadTemplate()">
+        <pp-icon name="download" />
+        Scarica il modello Excel
+      </button>
+    </div>
+
+    <div class="google">
+      <h3 class="google-title">Da Google Fogli</h3>
+      @if (!googleClientId()) {
+        <p class="muted">
+          Apri il foglio, scegli File, poi Scarica, poi Microsoft Excel (.xlsx) o CSV, e carica qui
+          il file scaricato.
+        </p>
+      } @else if (!google.ready()) {
+        <p class="muted">Collegati a Google per leggere un foglio direttamente dal suo link.</p>
+        <button
+          ppButton
+          variant="secondary"
+          type="button"
+          [loading]="connecting()"
+          [disabled]="connecting()"
+          (click)="connectGoogle()"
+        >
+          Collega Google Fogli
+        </button>
+      } @else {
+        <form class="sheet-form" (submit)="readSheet($event, link.value)" novalidate>
+          <pp-field
+            label="Link del foglio"
+            hint="ProPass chiede a Google solo il permesso di lettura."
+          >
+            <input
+              #link
+              ppInput
+              type="url"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="https://docs.google.com/spreadsheets/d/…"
+            />
+          </pp-field>
+          <button ppButton variant="secondary" type="submit" [disabled]="reading()">
+            Leggi il foglio
+          </button>
+        </form>
+      }
+    </div>
+  </div>
+}

@@ -25,40 +25,46 @@ import { Icon } from './icon';
     }
 
     .control {
-      padding-right: var(--control-height);
+      padding-right: calc(var(--icon-button-size) + var(--space-2));
+    }
+
+    /* Edge aggiunge un proprio "mostra password": lo nascondiamo, resta solo il nostro. */
+    .control::-ms-reveal {
+      display: none;
     }
 
     /* Geist Mono distingue bene 0/O e l/1: solo per i caratteri visibili della password. */
     .control--shown {
-      font-family: var(--font-mono);
+      font-family: var(--font-password);
       font-size: var(--text-14);
     }
 
     .toggle {
       position: absolute;
-      top: 0;
-      right: 0;
+      top: 50%;
+      right: var(--space-1);
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: var(--control-height);
-      height: var(--control-height);
+      width: var(--icon-button-size);
+      height: var(--icon-button-size);
+      margin-top: calc(var(--icon-button-size) / -2);
       padding: 0;
       background: transparent;
       border: 0;
-      border-radius: var(--radius-control);
+      border-radius: 50%;
       color: var(--color-text);
       touch-action: manipulation;
     }
 
     @media (hover: hover) {
       .toggle:hover {
-        background: var(--color-surface-muted);
+        background: var(--color-primary-tint);
       }
     }
 
     .toggle[aria-pressed='true'] {
-      color: var(--color-primary);
+      color: var(--color-primary-text);
     }
   `,
   template: `

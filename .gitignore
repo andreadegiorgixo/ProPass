@@ -18,3 +18,6 @@ dist/
 
 # Cartella di build rimasta fuori posto
 /pass/
+
+# Cartella di lavoro del browser di prova (Playwright)
+/.playwright-mcp/

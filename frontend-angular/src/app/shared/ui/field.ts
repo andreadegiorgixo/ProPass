@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, Directive, computed, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  Directive,
+  computed,
+  inject,
+  input,
+} from '@angular/core';
 
 import { Icon } from './icon';
 
@@ -48,7 +55,8 @@ let nextFieldId = 0;
   `,
   template: `
     <label class="label" [attr.for]="controlId">
-      {{ label() }}@if (optional()) {
+      {{ label() }}
+      @if (optional()) {
         <span class="optional"> (facoltativo)</span>
       }
     </label>
@@ -82,9 +90,9 @@ export class Field {
   });
 }
 
-/** Stile e collegamento al `pp-field` per `<input>` e `<textarea>`. */
+/** Stile e collegamento al `pp-field` per `<input>`, `<textarea>` e `<select>`. */
 @Directive({
-  selector: 'input[ppInput], textarea[ppInput]',
+  selector: 'input[ppInput], textarea[ppInput], select[ppInput]',
   host: {
     class: 'pp-input',
     '[attr.id]': 'field?.controlId ?? null',

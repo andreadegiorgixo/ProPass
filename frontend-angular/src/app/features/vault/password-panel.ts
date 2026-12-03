@@ -13,7 +13,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { Observable, filter, finalize } from 'rxjs';
 
 import { errorMessage } from '../../core/api/api-error';
-import { PasswordDto, PasswordInput } from '../../core/api/models';
+import { PasswordDto, PasswordInput, PasswordStoricoDto } from '../../core/api/models';
 import { focusFirstInvalid, requiredText, visibleError } from '../../shared/forms/form-helpers';
 import { Button } from '../../shared/ui/button';
 import { ConfirmService } from '../../shared/ui/confirm';
@@ -22,11 +22,20 @@ import { Icon } from '../../shared/ui/icon';
 import { IconButton } from '../../shared/ui/icon-button';
 import { Notice } from '../../shared/ui/notice';
 import { PasswordInput as PasswordInputField } from '../../shared/ui/password-input';
+import { PasswordGenerator } from '../generator/password-generator';
+import { PasswordHistory } from './password-history';
+import { parseTags } from './vault-filters';
 
 export interface PasswordPanelData {
   mode: 'create' | 'edit';
   /** Presente solo in modifica. */
   password?: PasswordDto;
+  /** Apre subito il generatore: si è arrivati qui per cambiare password. */
+  generate?: boolean;
+  /** Cartelle già in uso, proposte mentre si scrive. */
+  folders?: readonly string[];
+  /** Solo in modifica: carica le password precedenti. */
+  history?: () => Observable<PasswordStoricoDto[]>;
   /** Il salvataggio vero lo fornisce la pagina: il pannello non conosce il servizio del vault. */
   save: (input: PasswordInput) => Observable<unknown>;
 }
@@ -55,6 +64,8 @@ type RequiredField = keyof typeof MESSAGES;
     InputDirective,
     PasswordInputField,
     Notice,
+    PasswordGenerator,
+    PasswordHistory,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './password-panel.css',
@@ -71,7 +82,13 @@ type RequiredField = keyof typeof MESSAGES;
     <form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate autocomplete="off">
       <div class="body">
         <pp-field label="Nome" [error]="error('nomePassword')">
-          <input ppInput type="text" formControlName="nomePassword" autocomplete="off" data-autofocus />
+          <input
+            ppInput
+            type="text"
+            formControlName="nomePassword"
+            autocomplete="off"
+            data-autofocus
+          />
         </pp-field>
 
         <pp-field label="Link" [error]="error('link')">
@@ -101,9 +118,54 @@ type RequiredField = keyof typeof MESSAGES;
           <pp-password-input formControlName="password" autocomplete="new-password" />
         </pp-field>
 
+        <button
+          ppButton
+          class="generate"
+          type="button"
+          variant="ghost"
+          [attr.aria-expanded]="generating()"
+          (click)="generating.set(!generating())"
+        >
+          <pp-icon name="refresh" [size]="18" />
+          {{ generating() ? 'Chiudi il generatore' : 'Genera una password' }}
+        </button>
+        @if (generating()) {
+          <pp-generator
+            [compact]="true"
+            [link]="form.controls.link.value"
+            (use)="useGenerated($event)"
+          />
+        }
+
         <pp-field label="Note" [optional]="true">
           <textarea ppInput rows="4" formControlName="note"></textarea>
         </pp-field>
+
+        <pp-field label="Cartella" [optional]="true">
+          <input ppInput type="text" formControlName="cartella" maxlength="100" list="pp-folders" />
+        </pp-field>
+        <datalist id="pp-folders">
+          @for (folder of data.folders ?? []; track folder) {
+            <option [value]="folder"></option>
+          }
+        </datalist>
+
+        <pp-field label="Etichette" [optional]="true" hint="Separale con una virgola.">
+          <input ppInput type="text" formControlName="etichette" autocapitalize="off" />
+        </pp-field>
+
+        <label class="check">
+          <input type="checkbox" formControlName="preferita" />
+          Preferita
+        </label>
+        <label class="check">
+          <input type="checkbox" formControlName="dueFattori" />
+          Su questo sito ho attivato la verifica in due passaggi
+        </label>
+
+        @if (data.history; as load) {
+          <pp-password-history [load]="load" />
+        }
 
         @if (data.password; as saved) {
           <p class="meta">Creata il {{ saved.creazionePassword | date: 'd MMM y' }}</p>
@@ -144,12 +206,18 @@ export class PasswordPanel {
     username: ['', requiredText],
     password: ['', Validators.required],
     note: [''],
+    cartella: [''],
+    etichette: [''],
+    preferita: [false],
+    dueFattori: [false],
   });
 
   protected readonly saving = signal(false);
+  protected readonly generating = signal(false);
   protected readonly formError = signal<string | null>(null);
 
   constructor() {
+    this.generating.set(this.data.generate === true);
     const saved = this.data.password;
     if (saved) {
       this.form.setValue({
@@ -158,6 +226,10 @@ export class PasswordPanel {
         username: saved.username,
         password: saved.password,
         note: saved.note ?? '',
+        cartella: saved.cartella ?? '',
+        etichette: saved.etichette.join(', '),
+        preferita: saved.preferita,
+        dueFattori: saved.dueFattori,
       });
     }
 
@@ -177,6 +249,12 @@ export class PasswordPanel {
 
   protected error(name: RequiredField): string | null {
     return visibleError(this.form.controls[name], MESSAGES[name]);
+  }
+
+  protected useGenerated(password: string): void {
+    this.form.controls.password.setValue(password);
+    this.form.controls.password.markAsDirty();
+    this.generating.set(false);
   }
 
   protected async requestClose(): Promise<void> {
@@ -218,6 +296,11 @@ export class PasswordPanel {
       // La password non si tocca: gli spazi possono farne parte.
       password: value.password,
       note: value.note.trim() === '' ? null : value.note,
+      cartella: value.cartella.trim(),
+      etichette: parseTags(value.etichette),
+      preferita: value.preferita,
+      dueFattori: value.dueFattori,
+      versione: this.data.password?.versione,
     };
 
     this.saving.set(true);

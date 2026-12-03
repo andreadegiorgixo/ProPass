@@ -1,56 +1,51 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, of, throwError } from 'rxjs';
+import { Observable } from 'rxjs';
 
 import { API_BASE } from './api.config';
-import { PasswordDto, PasswordInput } from './models';
+import { BatchImportInput, EntryUpdateInput, NewEntryInput, VoceDto } from './models';
 
+/** Le voci del vault, sempre e solo cifrate: cercare e ordinare tocca al browser. */
 @Injectable({ providedIn: 'root' })
 export class PasswordApi {
   private readonly http = inject(HttpClient);
   private readonly url = `${API_BASE}/password`;
 
-  /** Tutte le password dell'account, ordinate per nome. Vault vuoto = lista vuota. */
-  list(): Observable<PasswordDto[]> {
-    return this.http.get<PasswordDto[]>(this.url);
+  list(): Observable<VoceDto[]> {
+    return this.http.get<VoceDto[]>(this.url);
   }
 
-  create(input: PasswordInput): Observable<PasswordDto> {
-    return this.http.post<PasswordDto>(this.url, input);
+  create(input: NewEntryInput): Observable<VoceDto> {
+    return this.http.post<VoceDto>(this.url, input);
   }
 
-  update(id: number, input: PasswordInput): Observable<PasswordDto> {
-    return this.http.put<PasswordDto>(`${this.url}/${id}`, input);
+  update(id: number, input: EntryUpdateInput): Observable<VoceDto> {
+    return this.http.put<VoceDto>(`${this.url}/${id}`, input);
   }
 
+  /** Voci nuove e aggiornate insieme: o entrano tutte o nessuna. */
+  importBatch(input: BatchImportInput): Observable<VoceDto[]> {
+    return this.http.post<VoceDto[]>(`${this.url}/importazione`, input);
+  }
+
+  /** Sposta la password nel cestino. */
   remove(id: number): Observable<void> {
     return this.http.delete<void>(`${this.url}/${id}`);
   }
 
-  // Le tre ricerche del backend cercano il testo "contenuto", senza distinguere maiuscole e
-  // minuscole. Un 404 vuol dire "nessun risultato": qui diventa una lista vuota.
-
-  searchByNome(term: string): Observable<PasswordDto[]> {
-    return this.search('nomePassword', 'nomePassword', term);
+  trash(): Observable<VoceDto[]> {
+    return this.http.get<VoceDto[]>(`${this.url}/cestino`);
   }
 
-  searchByUsername(term: string): Observable<PasswordDto[]> {
-    return this.search('username', 'username', term);
+  restore(id: number): Observable<VoceDto> {
+    return this.http.post<VoceDto>(`${this.url}/cestino/${id}/ripristino`, null);
   }
 
-  searchByLink(term: string): Observable<PasswordDto[]> {
-    return this.search('linkPassword', 'link', term);
+  destroy(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.url}/cestino/${id}`);
   }
 
-  private search(path: string, param: string, term: string): Observable<PasswordDto[]> {
-    return this.http
-      .get<PasswordDto[]>(`${this.url}/${path}`, { params: { [param]: term } })
-      .pipe(
-        catchError((error: unknown) =>
-          error instanceof HttpErrorResponse && error.status === 404
-            ? of([])
-            : throwError(() => error),
-        ),
-      );
+  emptyTrash(): Observable<void> {
+    return this.http.delete<void>(`${this.url}/cestino`);
   }
 }

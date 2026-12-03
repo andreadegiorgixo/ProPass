@@ -46,15 +46,15 @@ export class ConfirmService {
   styles: `
     :host {
       display: block;
-      padding: var(--space-6);
+      padding: var(--space-8) var(--space-8) var(--space-6);
     }
 
     .title {
-      font-size: var(--text-20);
+      font-size: var(--text-24);
     }
 
     .message {
-      margin-top: var(--space-2);
+      margin-top: var(--space-3);
       color: var(--color-text-muted);
     }
 
@@ -63,7 +63,7 @@ export class ConfirmService {
       flex-wrap: wrap;
       justify-content: flex-end;
       gap: var(--space-3);
-      margin-top: var(--space-6);
+      margin-top: var(--space-8);
     }
   `,
   template: `

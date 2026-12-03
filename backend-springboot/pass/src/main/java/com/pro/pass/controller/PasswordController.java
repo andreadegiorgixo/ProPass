@@ -2,89 +2,117 @@ package com.pro.pass.controller;
 
 import java.util.List;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.RestController;
-
-import com.pro.pass.dto.PasswordDTO;
-import com.pro.pass.service.PasswordService;
-
-import lombok.RequiredArgsConstructor;
-
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RestController;
 
-// Ogni endpoint lavora solo sulle password dell'account in sessione: l'id dell'account
+import com.pro.pass.dto.ConfigurazioneGoogleDTO;
+import com.pro.pass.dto.ImportazioneDTO;
+import com.pro.pass.dto.ModificaVoceDTO;
+import com.pro.pass.dto.NuovaVoceDTO;
+import com.pro.pass.dto.VoceDTO;
+import com.pro.pass.entity.TipoAttivita;
+import com.pro.pass.service.AttivitaService;
+import com.pro.pass.service.PasswordService;
+
+import jakarta.servlet.http.HttpServletRequest;
+
+// Ogni endpoint lavora solo sulle voci dell'account in sessione: l'id dell'account
 // arriva da @AuthenticationPrincipal, mai dall'URL o dal body.
 @RestController
 @RequestMapping ("/password")
-@RequiredArgsConstructor
 public class PasswordController {
 
     private final PasswordService passwordService;
+    private final AttivitaService attivitaService;
+    private final String googleClientId;
 
-    // ---------------------- CREATE (AGGIUNGI UNA PASSWORD) ----------------------
-
-    @PostMapping
-    public PasswordDTO createPassword(@AuthenticationPrincipal Long accountId, @RequestBody PasswordDTO passwordDTO) {
-        return passwordService.savePassword(accountId, passwordDTO);
+    public PasswordController(PasswordService passwordService, AttivitaService attivitaService,
+            @Value("${app.google.client-id:}") String googleClientId) {
+        this.passwordService = passwordService;
+        this.attivitaService = attivitaService;
+        this.googleClientId = googleClientId.isBlank() ? null : googleClientId.strip();
     }
 
-    // ---------------------- GET (OTTENERE TUTTE LE MIE PASSWORD, ORDINATE PER NOME) ----------------------
+    // ---------------------- LETTURA ----------------------
 
     @GetMapping
-    public List<PasswordDTO> getAllPasswords(@AuthenticationPrincipal Long accountId) {
-        return passwordService.getAllPasswords(accountId);
+    public List<VoceDTO> elenco(@AuthenticationPrincipal Long accountId) {
+        return passwordService.elenco(accountId);
     }
 
-    // ---------------------- GET (OTTENERE UNA PASSWORD) ----------------------
+    // ---------------------- SCRITTURA ----------------------
 
-    @GetMapping("/{id}")
-    public PasswordDTO getPasswordById(@AuthenticationPrincipal Long accountId, @PathVariable Long id) {
-        return passwordService.getPasswordById(accountId, id);
+    @PostMapping
+    public VoceDTO crea(@AuthenticationPrincipal Long accountId, @RequestBody NuovaVoceDTO nuova,
+            HttpServletRequest request) {
+        VoceDTO creata = passwordService.crea(accountId, nuova);
+        attivitaService.registra(accountId, TipoAttivita.PASSWORD_CREATA, creata.id(), request);
+        return creata;
     }
-
-    // ---------------------- DELETE (ELIMINA UNA PASSWORD) ----------------------
-
-    @DeleteMapping ("/{id}")
-    public void deletePasswordById(@AuthenticationPrincipal Long accountId, @PathVariable Long id) {
-        passwordService.deletePasswordById(accountId, id);
-    }
-
-    // ---------------------- UPDATE (AGGIORNA UNA PASSWORD) ----------------------
 
     @PutMapping ("/{id}")
-    public PasswordDTO updatePassword(@AuthenticationPrincipal Long accountId, @PathVariable Long id,
-            @RequestBody PasswordDTO passwordDTO) {
-        return passwordService.updatePassword(accountId, id, passwordDTO);
+    public VoceDTO modifica(@AuthenticationPrincipal Long accountId, @PathVariable Long id,
+            @RequestBody ModificaVoceDTO modifica, HttpServletRequest request) {
+        VoceDTO aggiornata = passwordService.modifica(accountId, id, modifica);
+        attivitaService.registra(accountId, TipoAttivita.PASSWORD_MODIFICATA, id, request);
+        return aggiornata;
     }
 
-    // ---------------------- GET (OTTENERE LE PASSWORD TRAMITE LINK) ----------------------
-
-    // Il link è un parametro (?link=...) e non un pezzo di path: un URL contiene "/".
-    @GetMapping("/linkPassword")
-    public List<PasswordDTO> getPasswordByLink(@AuthenticationPrincipal Long accountId, @RequestParam String link) {
-        return passwordService.getPasswordByLink(accountId, link);
+    @PostMapping ("/importazione")
+    public List<VoceDTO> importa(@AuthenticationPrincipal Long accountId, @RequestBody ImportazioneDTO importazione,
+            HttpServletRequest request) {
+        List<VoceDTO> salvate = passwordService.importa(accountId, importazione);
+        attivitaService.registra(accountId, TipoAttivita.IMPORTAZIONE, request);
+        return salvate;
     }
 
-    // ---------------------- GET (OTTENERE LE PASSWORD TRAMITE USERNAME) ----------------------
-
-    @GetMapping("/username")
-    public List<PasswordDTO> getPasswordByUsername(@AuthenticationPrincipal Long accountId,
-            @RequestParam String username) {
-        return passwordService.getPasswordByUsername(accountId, username);
+    @DeleteMapping ("/{id}")
+    public void sposta(@AuthenticationPrincipal Long accountId, @PathVariable Long id, HttpServletRequest request) {
+        passwordService.sposta(accountId, id);
+        attivitaService.registra(accountId, TipoAttivita.PASSWORD_CESTINATA, id, request);
     }
 
-    // ---------------------- GET (OTTENERE LE PASSWORD TRAMITE NOME PASSWORD) ----------------------
+    // ---------------------- CESTINO ----------------------
 
-    @GetMapping("/nomePassword")
-    public List<PasswordDTO> getPasswordByNomePassword(@AuthenticationPrincipal Long accountId,
-            @RequestParam String nomePassword) {
-        return passwordService.getPasswordByNomePassword(accountId, nomePassword);
+    @GetMapping ("/cestino")
+    public List<VoceDTO> cestino(@AuthenticationPrincipal Long accountId) {
+        return passwordService.cestino(accountId);
+    }
+
+    @PostMapping ("/cestino/{id}/ripristino")
+    public VoceDTO ripristina(@AuthenticationPrincipal Long accountId, @PathVariable Long id,
+            HttpServletRequest request) {
+        VoceDTO ripristinata = passwordService.ripristina(accountId, id);
+        attivitaService.registra(accountId, TipoAttivita.PASSWORD_RIPRISTINATA, id, request);
+        return ripristinata;
+    }
+
+    @DeleteMapping ("/cestino/{id}")
+    public void eliminaDefinitivamente(@AuthenticationPrincipal Long accountId, @PathVariable Long id,
+            HttpServletRequest request) {
+        passwordService.eliminaDefinitivamente(accountId, id);
+        attivitaService.registra(accountId, TipoAttivita.PASSWORD_CANCELLATA, id, request);
+    }
+
+    @DeleteMapping ("/cestino")
+    public void svuotaCestino(@AuthenticationPrincipal Long accountId, HttpServletRequest request) {
+        passwordService.svuotaCestino(accountId);
+        attivitaService.registra(accountId, TipoAttivita.CESTINO_SVUOTATO, request);
+    }
+
+    // ---------------------- GOOGLE FOGLI ----------------------
+
+    // L'ID client OAuth non è un segreto; il collegamento con Google avviene tutto nel browser.
+    @GetMapping ("/google")
+    public ConfigurazioneGoogleDTO google() {
+        return new ConfigurazioneGoogleDTO(googleClientId);
     }
 }

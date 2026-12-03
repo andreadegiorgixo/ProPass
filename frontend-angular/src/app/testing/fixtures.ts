@@ -5,9 +5,16 @@ export const ACCOUNT: AccountDto = {
   username: 'mario.rossi',
   email: 'mario.rossi@example.com',
   creazioneAccount: '2026-10-12',
+  avatarColore: '#ffffff',
+  avatarVersione: null,
+  cifrato: true,
 };
 
-export function makePassword(id: number, nomePassword: string, extra: Partial<PasswordDto> = {}): PasswordDto {
+export function makePassword(
+  id: number,
+  nomePassword: string,
+  extra: Partial<PasswordDto> = {},
+): PasswordDto {
   return {
     id,
     nomePassword,
@@ -16,7 +23,17 @@ export function makePassword(id: number, nomePassword: string, extra: Partial<Pa
     username: 'mario.rossi',
     note: null,
     creazionePassword: '2026-10-12',
-    idAccount: ACCOUNT,
+    uid: `00000000-0000-4000-8000-${String(id).padStart(12, '0')}`,
+    storico: [],
+    passwordId: `password-${id}`,
+    preferita: false,
+    cartella: null,
+    etichette: [],
+    dueFattori: false,
+    passwordCambiataIl: '2026-10-12',
+    eliminataIl: null,
+    versione: 0,
+    violazioni: null,
     ...extra,
   };
 }

@@ -4,6 +4,7 @@ import lombok.Data;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.ToString;
 
 @Getter
 @Setter
@@ -11,5 +12,9 @@ import lombok.Setter;
 @Data
 public class LoginRequestDTO {
     private String email;
+    @ToString.Exclude
     private String password;
+    // Solo con la verifica in due passaggi: codice dell'app o di riserva.
+    @ToString.Exclude
+    private String codice;
 }

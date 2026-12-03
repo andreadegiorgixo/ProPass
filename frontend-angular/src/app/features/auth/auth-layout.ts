@@ -4,9 +4,10 @@ import { RouterOutlet } from '@angular/router';
 import { Logo } from '../../shared/ui/logo';
 
 /**
- * Pagina di accesso e registrazione: banda viola con il simbolo del logo disegnato in grande
- * e tagliato dal bordo, modulo allineato a sinistra accanto alla banda.
- * Su schermi stretti la banda diventa una striscia in alto.
+ * Pagina di accesso e registrazione. A sinistra il pannello viola con il titolo e una fila di
+ * puntini che compaiono uno alla volta, come una password digitata (l'unico movimento della
+ * pagina, una volta sola). A destra il modulo. Su schermi stretti il pannello si riduce a una
+ * striscia col solo logo.
  */
 @Component({
   selector: 'pp-auth-layout',
@@ -21,71 +22,98 @@ import { Logo } from '../../shared/ui/logo';
     }
 
     .brand {
-      position: relative;
-      overflow: hidden;
-      height: 9rem;
-      padding: var(--space-6) var(--gutter);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-16);
+      padding: var(--space-5) var(--gutter);
       background: var(--color-primary);
       color: var(--color-on-primary);
     }
 
-    /* Il simbolo è un tono più scuro del viola: piatto, senza ombre né sfumature. */
-    .mark {
-      position: absolute;
-      right: -3rem;
-      bottom: -3rem;
-      width: 10rem;
-      height: 10rem;
-      color: var(--color-primary-hover);
+    .claim {
+      display: none;
+    }
+
+    .headline {
+      max-width: 10em;
+      font-size: var(--text-display);
+      font-weight: var(--weight-title);
+      letter-spacing: var(--tracking-display);
+      line-height: var(--leading-display);
+      text-wrap: balance;
+    }
+
+    .dots {
+      display: flex;
+      gap: 0.625rem;
+      margin-top: var(--space-8);
+    }
+
+    .dot {
+      width: 1rem;
+      height: 1rem;
+      background: var(--color-on-primary-muted);
+      border-radius: 50%;
+      animation: type-in 0.3s var(--ease-out) both;
+      animation-delay: calc(0.5s + var(--i) * 0.11s);
+    }
+
+    /* L'ultimo puntino è limone: la password è completa. */
+    .dot:last-child {
+      background: var(--color-accent);
+    }
+
+    @keyframes type-in {
+      from {
+        opacity: 0;
+        transform: scale(0.3);
+      }
     }
 
     main {
       display: flex;
-      justify-content: flex-start;
-      padding: var(--space-8) var(--gutter) var(--space-12);
+      padding: var(--space-10) var(--gutter) var(--space-12);
       outline: none;
     }
 
     .panel {
       width: 100%;
-      max-width: 25rem;
+      max-width: 26rem;
+      margin: 0 auto;
     }
 
     @media (min-width: 56rem) {
       :host {
-        grid-template-columns: 38fr 62fr;
+        grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
         grid-template-rows: none;
       }
 
       .brand {
-        height: auto;
         padding: var(--space-12);
       }
 
-      .mark {
-        right: -30%;
-        bottom: -12%;
-        width: 120%;
-        height: auto;
-        aspect-ratio: 1;
+      .claim {
+        display: block;
       }
 
       main {
         align-items: center;
-        padding: var(--space-12) var(--space-12) var(--space-12) 6rem;
+        padding: var(--space-12);
       }
     }
   `,
   template: `
     <header class="brand">
       <pp-logo [inverse]="true" />
-      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-        <path
-          fill="currentColor"
-          fill-rule="evenodd"
-          d="M0 8a8 8 0 0 1 8-8h16a8 8 0 0 1 8 8v16a8 8 0 0 1-8 8H8a8 8 0 0 1-8-8zM11.5 15h9a2.5 2.5 0 0 1 2.5 2.5v5a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 9 22.5v-5A2.5 2.5 0 0 1 11.5 15zM11.75 15V12.5a4.25 4.25 0 0 1 8.5 0V15h-2.5v-2.5a1.75 1.75 0 0 0-3.5 0V15zM16 18a1.75 1.75 0 1 0 0 3.5A1.75 1.75 0 0 0 16 18z"
-        />
-      </svg>
+      <div class="claim">
+        <p class="headline">Tutte le tue password, in un posto solo.</p>
+        <div class="dots" aria-hidden="true">
+          @for (n of dots; track n) {
+            <span class="dot" [style.--i]="n"></span>
+          }
+        </div>
+      </div>
     </header>
     <main id="main" tabindex="-1">
       <div class="panel">
@@ -94,4 +122,6 @@ import { Logo } from '../../shared/ui/logo';
     </main>
   `,
 })
-export class AuthLayout {}
+export class AuthLayout {
+  protected readonly dots = Array.from({ length: 10 }, (_, index) => index);
+}

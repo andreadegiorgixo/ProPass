@@ -49,7 +49,10 @@ export class ToastService {
 
   private schedule(id: number): void {
     clearTimeout(this.timers.get(id));
-    this.timers.set(id, setTimeout(() => this.dismiss(id), DISMISS_AFTER_MS));
+    this.timers.set(
+      id,
+      setTimeout(() => this.dismiss(id), DISMISS_AFTER_MS),
+    );
   }
 }
 
@@ -75,23 +78,42 @@ export class ToastService {
       pointer-events: none;
     }
 
+    .region {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-2);
+      max-width: 100%;
+    }
+
     .toast {
       display: flex;
       align-items: center;
       gap: var(--space-3);
       max-width: 100%;
-      padding: var(--space-3) var(--space-4);
+      padding: var(--space-3) var(--space-5) var(--space-3) var(--space-4);
       background: var(--color-text);
-      border-radius: var(--radius-control);
+      border-radius: var(--radius-pill);
+      box-shadow: var(--shadow-floating);
       color: var(--color-bg);
       font-size: var(--text-16);
+      font-weight: var(--weight-medium);
       pointer-events: auto;
       animation: toast-in var(--motion-base) var(--ease-out);
+    }
+
+    /* La spunta di conferma è limone: l'accento torna dove l'utente ha appena fatto qualcosa. */
+    .toast pp-icon {
+      color: var(--color-toast-accent);
     }
 
     .toast--error {
       background: var(--color-danger);
       color: var(--color-on-danger);
+    }
+
+    .toast--error pp-icon {
+      color: inherit;
     }
 
     @keyframes toast-in {

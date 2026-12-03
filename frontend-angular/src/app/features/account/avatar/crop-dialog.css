@@ -1,0 +1,73 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  padding: var(--space-6);
+}
+
+.title {
+  font-size: var(--text-24);
+}
+
+.text {
+  margin-top: calc(var(--space-3) * -1);
+  color: var(--color-text-muted);
+}
+
+.stage {
+  position: relative;
+  flex: none;
+  align-self: center;
+  width: min(100%, 20rem);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--radius-row);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.stage:active {
+  cursor: grabbing;
+}
+
+img {
+  position: absolute;
+  max-width: none;
+  pointer-events: none;
+}
+
+/* Fuori dal cerchio si vede la foto velata: ciò che è nel cerchio è l'avatar. */
+.mask {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px var(--color-bg),
+    0 0 0 100vmax var(--color-scrim);
+  pointer-events: none;
+}
+
+.zoom {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--color-primary-text);
+}
+
+.zoom input {
+  flex: 1;
+  min-width: 0;
+  height: var(--icon-button-size);
+  accent-color: var(--color-primary);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}

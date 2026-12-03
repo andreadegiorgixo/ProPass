@@ -1,0 +1,9 @@
+/* Web worker (derivazione della chiave): tipi del worker, non del DOM. */
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "webworker"],
+    "types": []
+  },
+  "include": ["src/**/*.worker.ts"]
+}

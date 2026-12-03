@@ -22,7 +22,17 @@ describe('AccountApi', () => {
   afterEach(() => http.verify());
 
   it('register: POST /api/account', () => {
-    const input = { username: 'mario', email: 'mario@example.com', password: 'una-password-1' };
+    const sealed = { iv: 'aXY=', ct: 'Y3Q=' };
+    const input = {
+      username: 'mario',
+      email: 'mario@example.com',
+      password: 'chiave-di-accesso',
+      sale: 'c2FsZQ==',
+      kdf: { memoria: 65536, iterazioni: 3, parallelismo: 1 },
+      chiaveVault: sealed,
+      chiaveRecupero: 'chiave-di-recupero',
+      chiaveVaultRecupero: sealed,
+    };
     api.register(input).subscribe();
 
     const request = http.expectOne('/api/account');
@@ -50,11 +60,21 @@ describe('AccountApi', () => {
     request.flush(ACCOUNT);
   });
 
-  it('remove: DELETE /api/account/me', () => {
-    api.remove().subscribe();
+  it('confirmExport: POST /api/account/me/esportazione', () => {
+    api.confirmExport('chiave-di-accesso').subscribe();
+
+    const request = http.expectOne('/api/account/me/esportazione');
+    expect(request.request.body).toEqual({ password: 'chiave-di-accesso' });
+    request.flush(null);
+  });
+
+  it('remove: DELETE /api/account/me con password e conferma', () => {
+    const input = { password: 'una-password-1', conferma: 'ELIMINA' };
+    api.remove(input).subscribe();
 
     const request = http.expectOne('/api/account/me');
     expect(request.request.method).toBe('DELETE');
+    expect(request.request.body).toEqual(input);
     request.flush(null);
   });
 });
@@ -78,7 +98,10 @@ describe('AuthApi', () => {
 
     const request = http.expectOne('/api/auth/login');
     expect(request.request.method).toBe('POST');
-    expect(request.request.body).toEqual({ email: 'mario@example.com', password: 'una-password-1' });
+    expect(request.request.body).toEqual({
+      email: 'mario@example.com',
+      password: 'una-password-1',
+    });
     expect(request.request.context.get(SILENT_UNAUTHORIZED)).toBe(true);
     request.flush(ACCOUNT);
   });

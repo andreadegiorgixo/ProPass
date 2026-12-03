@@ -9,7 +9,7 @@ import com.pro.pass.dto.AccountDTO;
 import com.pro.pass.dto.AccountRequestDTO;
 import com.pro.pass.entity.Account;
 
-@Mapper (componentModel = "spring", uses = PasswordMapper.class)
+@Mapper (componentModel = "spring")
 public interface AccountMapper {
 
     AccountDTO toDTO(Account account);
@@ -18,5 +18,11 @@ public interface AccountMapper {
 
     @Mapping (target = "id", ignore = true)
     @Mapping (target = "creazioneAccount", ignore = true)
+    @Mapping (target = "avatarColore", ignore = true)
+    @Mapping (target = "avatarVersione", ignore = true)
+    @Mapping (target = "totpSegreto", ignore = true)
+    @Mapping (target = "totpAttivo", ignore = true)
+    @Mapping (target = "totpUltimoPasso", ignore = true)
+    // Chiavi e parametri li scrive ChiaviService, dopo averli controllati.
     Account toEntity(AccountRequestDTO accountRequestDTO);
 }

@@ -1,5 +1,6 @@
 package com.pro.pass.repository;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -8,13 +9,17 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import com.pro.pass.entity.Password;
 
 // "IdAccountId" = campo idAccount della Password, poi id dell'Account: ogni ricerca è limitata a un account.
-// Link, username e nome non sono univoci, quindi le ricerche restituiscono una lista.
-// Le ricerche per testo trovano le password che CONTENGONO il testo, senza distinguere maiuscole e minuscole.
+// "EliminataIlIsNull" = fuori dal cestino; "EliminataIlIsNotNull" = nel cestino.
+// Per nome, username o link non si cerca più qui: il server vede solo blocchi cifrati.
 public interface PasswordRepository extends JpaRepository<Password, Long> {
-    Optional<Password> findByIdAndIdAccountId(Long id, Long accountId);
-    List<Password> findByIdAccountIdOrderByNomePasswordAsc(Long accountId);
-    List<Password> findByLinkContainingIgnoreCaseAndIdAccountId(String link, Long accountId);
-    List<Password> findByUsernameContainingIgnoreCaseAndIdAccountId(String username, Long accountId);
-    List<Password> findByNomePasswordContainingIgnoreCaseAndIdAccountId(String nomePassword, Long accountId);
+    Optional<Password> findByIdAndIdAccountIdAndEliminataIlIsNull(Long id, Long accountId);
+    List<Password> findByIdAccountIdAndEliminataIlIsNullOrderByIdAsc(Long accountId);
+    List<Password> findByIdAccountIdOrderByIdAsc(Long accountId);
+    boolean existsByIdAccountIdAndUid(Long accountId, String uid);
+
+    Optional<Password> findByIdAndIdAccountIdAndEliminataIlIsNotNull(Long id, Long accountId);
+    List<Password> findByIdAccountIdAndEliminataIlIsNotNullOrderByEliminataIlDesc(Long accountId);
+    List<Password> findByEliminataIlBefore(Instant limite);
+
     void deleteByIdAccountId(Long accountId);
 }

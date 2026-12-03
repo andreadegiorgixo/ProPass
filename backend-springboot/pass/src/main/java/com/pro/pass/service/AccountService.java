@@ -12,9 +12,11 @@ import com.pro.pass.entity.Account;
 import com.pro.pass.exception.AccountException.AccountNonEsistenteException;
 import com.pro.pass.exception.AccountException.CredenzialiNonValideException;
 import com.pro.pass.exception.AccountException.EmailGiaEsistenteException;
+import com.pro.pass.exception.AccountException.PasswordAccountErrataException;
 import com.pro.pass.exception.AccountException.RichiestaErrataCampiNonInseritiException;
 import com.pro.pass.mapper.AccountMapper;
 import com.pro.pass.repository.AccountRepository;
+import com.pro.pass.repository.AvatarRepository;
 import com.pro.pass.repository.PasswordRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -26,8 +28,10 @@ public class AccountService {
 
     private final AccountRepository accountRepository;
     private final PasswordRepository passwordRepository;
+    private final AvatarRepository avatarRepository;
     private final AccountMapper accountMapper;
     private final PasswordEncoder passwordEncoder;
+    private final ChiaviService chiaviService;
 
     // ---------------------- SAVE (SALVA IL SINGOLO ACCOUNT) ----------------------
 
@@ -53,7 +57,10 @@ public class AccountService {
         }
 
         Account accountDaSalvare = accountMapper.toEntity(accountRequestDTO);
-        accountDaSalvare.setPassword(passwordEncoder.encode(accountRequestDTO.getPassword()));
+        chiaviService.applica(accountDaSalvare, accountRequestDTO.getPassword(), accountRequestDTO.getSale(),
+                accountRequestDTO.getKdf(), accountRequestDTO.getChiaveVault());
+        chiaviService.applicaRecupero(accountDaSalvare, accountRequestDTO.getChiaveRecupero(),
+                accountRequestDTO.getChiaveVaultRecupero());
         accountDaSalvare.setCreazioneAccount(LocalDate.now());
 
         Account accountSalvato = accountRepository.save(accountDaSalvare);
@@ -70,12 +77,13 @@ public class AccountService {
 
     // ---------------------- DELETE (ELIMINARE IL SINGOLO ACCOUNT) ----------------------
 
-    // Prima le password dell'account (chiave esterna), poi l'account: nella stessa transazione.
+    // Prima password e foto dell'account (chiavi esterne), poi l'account: nella stessa transazione.
     @Transactional
     public void deleteAccountById (Long id) {
         Account account = accountRepository.findById(id)
                 .orElseThrow(() -> new AccountNonEsistenteException("Account con ID " + id + " non trovato"));
         passwordRepository.deleteByIdAccountId(id);
+        avatarRepository.deleteById(id);
         accountRepository.delete(account);
     }
 
@@ -93,8 +101,9 @@ public class AccountService {
             accountEsistente.setUsername(accountRequestDTO.getUsername());
         }
 
+        // La password si cambia solo insieme alla chiave del vault (PUT /account/me/credenziali).
         if (accountRequestDTO.getPassword() != null && !accountRequestDTO.getPassword().isEmpty()) {
-            accountEsistente.setPassword(passwordEncoder.encode(accountRequestDTO.getPassword()));
+            throw new RichiestaErrataCampiNonInseritiException("La password non si cambia da qui");
         }
 
         if (accountRequestDTO.getEmail() != null && !accountRequestDTO.getEmail().isEmpty()
@@ -107,6 +116,19 @@ public class AccountService {
 
         Account accountAggiornato = accountRepository.save(accountEsistente);
         return accountMapper.toDTO(accountAggiornato);
+    }
+
+    // ---------------------- QUALE ACCOUNT HA QUESTA EMAIL (PER IL REGISTRO DEGLI ACCESSI FALLITI) ----------------------
+
+    public Long idPerEmail (String email) {
+        Account account = email == null ? null : accountRepository.findByEmail(email);
+        return account == null ? null : account.getId();
+    }
+
+    // true se la richiesta cambia l'email con cui si accede.
+    public boolean cambiaEmail (Long id, AccountRequestDTO richiesta) {
+        return richiesta != null && richiesta.getEmail() != null && !richiesta.getEmail().isEmpty()
+                && !richiesta.getEmail().equals(getAccountDTOById(id).getEmail());
     }
 
     // ---------------------- CHECK (VERIFICA SE L'ACCOUNT ESISTE) ----------------------
@@ -139,5 +161,20 @@ public class AccountService {
         }
 
         return accountMapper.toDTO(account);
+    }
+
+    // ---------------------- CONFERMA (RICHIEDE DI NUOVO LA PASSWORD PRIMA DI UN'AZIONE DELICATA) ----------------------
+
+    public void verificaPassword (Long id, String password) {
+        if (password == null || password.isEmpty()) {
+            throw new RichiestaErrataCampiNonInseritiException("Inserisci la password dell'account");
+        }
+
+        Account account = accountRepository.findById(id)
+                .orElseThrow(() -> new AccountNonEsistenteException("Account con ID " + id + " non trovato"));
+
+        if (!passwordEncoder.matches(password, account.getPassword())) {
+            throw new PasswordAccountErrataException("Password dell'account non corretta");
+        }
     }
 }

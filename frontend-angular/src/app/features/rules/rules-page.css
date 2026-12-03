@@ -1,0 +1,87 @@
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  max-width: 44rem;
+  padding-block: var(--space-8) var(--space-16);
+}
+
+section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+section button[ppButton] {
+  align-self: flex-start;
+}
+
+.title {
+  font-size: var(--text-24);
+}
+
+.muted {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--text-14);
+}
+
+.entry {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.info {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: var(--icon-button-size);
+  overflow-wrap: anywhere;
+}
+
+label.info {
+  cursor: pointer;
+}
+
+input[type='radio'] {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--color-primary);
+}
+
+.name {
+  font-weight: var(--weight-medium);
+}
+
+.editor {
+  padding: var(--space-5);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-panel);
+}
+
+.field {
+  display: flex;
+  flex: 1 1 12rem;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: var(--text-14);
+  font-weight: var(--weight-medium);
+}
+
+.add,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.error {
+  color: var(--color-danger);
+}

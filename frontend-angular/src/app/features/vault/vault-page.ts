@@ -1,30 +1,33 @@
-import { Clipboard } from '@angular/cdk/clipboard';
-import { Dialog } from '@angular/cdk/dialog';
-import { Overlay } from '@angular/cdk/overlay';
 import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  computed,
   inject,
   signal,
   viewChild,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 import { errorMessage } from '../../core/api/api-error';
 import { PasswordDto } from '../../core/api/models';
+import { isTyping, overlayOpen } from '../../shared/keyboard';
 import { Button } from '../../shared/ui/button';
 import { ConfirmService } from '../../shared/ui/confirm';
 import { Icon } from '../../shared/ui/icon';
 import { IconButton } from '../../shared/ui/icon-button';
+import { Mark } from '../../shared/ui/mark';
 import { ToastService } from '../../shared/ui/toast';
-import { PasswordPanel, PasswordPanelData, PasswordPanelResult } from './password-panel';
-import { PasswordRow } from './password-row';
+import { PasswordEditor } from './password-editor';
+import { PasswordRow, RowTerms } from './password-row';
+import { VaultFilterBar } from './vault-filter-bar';
+import { NO_FILTERS } from './vault-filters';
 import { SearchFilter, VaultService } from './vault-service';
 
 @Component({
   selector: 'pp-vault-page',
-  imports: [Button, IconButton, Icon, PasswordRow],
+  imports: [RouterLink, Button, IconButton, Icon, Mark, PasswordRow, VaultFilterBar],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './vault-page.html',
   styleUrl: './vault-page.css',
@@ -32,11 +35,9 @@ import { SearchFilter, VaultService } from './vault-service';
 })
 export class VaultPage {
   protected readonly vault = inject(VaultService);
-  private readonly dialog = inject(Dialog);
-  private readonly overlay = inject(Overlay);
+  private readonly editor = inject(PasswordEditor);
   private readonly confirmService = inject(ConfirmService);
   private readonly toast = inject(ToastService);
-  private readonly clipboard = inject(Clipboard);
   private readonly document = inject(DOCUMENT);
 
   protected readonly filters: readonly { value: SearchFilter; label: string }[] = [
@@ -52,22 +53,43 @@ export class VaultPage {
   /** Id della password aperta nel pannello di modifica: la sua riga risulta selezionata. */
   protected readonly editingId = signal<number | null>(null);
 
+  /** "42 password salvate": compare quando l'elenco completo è stato caricato. */
+  protected readonly countLabel = computed(() => {
+    const total = this.vault.total();
+    if (total === null) {
+      return '';
+    }
+    if (total === 0) {
+      return 'Ancora nessuna password';
+    }
+    return total === 1 ? '1 password salvata' : `${total} password salvate`;
+  });
+
+  /** Dove evidenziare il testo cercato: solo nei campi su cui sta cercando il filtro. */
+  protected readonly terms = computed<RowTerms>(() => {
+    const term = this.vault.term();
+    const filter = this.vault.filter();
+    const applies = (field: SearchFilter) => (filter === 'tutto' || filter === field ? term : '');
+    return { name: applies('nome'), username: applies('username'), link: applies('link') };
+  });
+
   private readonly searchField = viewChild.required<ElementRef<HTMLInputElement>>('search');
   private readonly title = viewChild.required<ElementRef<HTMLElement>>('title');
 
   // ---------------------------------------------------------------- ricerca
 
   protected onDocumentKeydown(event: KeyboardEvent): void {
-    if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) {
+    if (
+      event.key !== '/' ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey ||
+      event.defaultPrevented
+    ) {
       return;
     }
 
-    const target = event.target as HTMLElement | null;
-    const typing =
-      target !== null &&
-      (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
-    const modalOpen = this.document.querySelector('.cdk-dialog-container') !== null;
-    if (typing || modalOpen) {
+    if (isTyping(event.target) || overlayOpen(this.document)) {
       return;
     }
 
@@ -90,31 +112,19 @@ export class VaultPage {
   // ---------------------------------------------------------------- azioni sulle righe
 
   protected openCreate(): void {
-    this.openPanel({ mode: 'create', save: (input) => this.vault.create(input) });
+    this.editor.create().subscribe();
   }
 
   protected openEdit(item: PasswordDto): void {
     this.editingId.set(item.id);
-    this.openPanel({
-      mode: 'edit',
-      password: item,
-      save: (input) => this.vault.update(item.id, input),
-    });
-  }
-
-  protected copy(item: PasswordDto): void {
-    if (this.clipboard.copy(item.password)) {
-      this.toast.success('Password copiata');
-    } else {
-      this.toast.error('Non è stato possibile copiare la password.');
-    }
+    this.editor.edit(item).subscribe(() => this.editingId.set(null));
   }
 
   protected async remove(item: PasswordDto): Promise<void> {
     const confirmed = await this.confirmService.confirm({
-      title: `Eliminare la password di ${item.nomePassword}?`,
-      message: "L'operazione non si può annullare.",
-      confirmLabel: 'Elimina',
+      title: `Spostare la password di ${item.nomePassword} nel cestino?`,
+      message: 'Resta nel cestino per 30 giorni, poi viene cancellata.',
+      confirmLabel: 'Sposta nel cestino',
       destructive: true,
     });
     if (!confirmed) {
@@ -123,7 +133,7 @@ export class VaultPage {
 
     this.vault.remove(item.id).subscribe({
       next: () => {
-        this.toast.success('Password eliminata');
+        this.toast.success('Password spostata nel cestino');
         // La riga non c'è più: il focus riparte dal titolo, non dal nulla.
         this.title().nativeElement.focus();
       },
@@ -132,34 +142,14 @@ export class VaultPage {
     });
   }
 
-  // ---------------------------------------------------------------- interno
-
-  private openPanel(data: PasswordPanelData): void {
-    const ref = this.dialog.open<PasswordPanelResult, PasswordPanelData, PasswordPanel>(
-      PasswordPanel,
-      {
-        data,
-        role: 'dialog',
-        ariaModal: true,
-        ariaLabelledBy: 'pp-panel-title',
-        panelClass: 'pp-side-panel',
-        backdropClass: 'pp-backdrop',
-        width: 'min(28rem, 100vw)',
-        height: '100%',
-        maxWidth: '100vw',
-        positionStrategy: this.overlay.position().global().right('0').top('0'),
-        // Esc e clic sullo sfondo li gestisce il pannello: con modifiche in corso chiede conferma.
-        disableClose: true,
-        autoFocus: '[data-autofocus]',
-        restoreFocus: true,
-      },
-    );
-
-    ref.closed.subscribe((result) => {
-      this.editingId.set(null);
-      if (result === 'saved') {
-        this.toast.success('Password salvata');
-      }
+  protected toggleFavorite(item: PasswordDto): void {
+    this.vault.toggleFavorite(item).subscribe({
+      error: (error: unknown) =>
+        this.toast.error(errorMessage(error, 'Non è stato possibile aggiornare la password.')),
     });
+  }
+
+  protected resetFilters(): void {
+    this.vault.filters.set(NO_FILTERS);
   }
 }

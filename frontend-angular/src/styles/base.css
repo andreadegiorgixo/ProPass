@@ -18,6 +18,7 @@ body {
   background: var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-sans);
+  font-optical-sizing: auto;
   font-size: var(--text-16);
   font-weight: var(--weight-regular);
   line-height: var(--leading-body);
@@ -59,18 +60,21 @@ h3 {
 }
 
 a {
-  color: var(--color-primary);
+  color: var(--color-primary-text);
+  font-weight: var(--weight-medium);
   text-underline-offset: 0.2em;
+  text-decoration-thickness: 1.5px;
 }
 
 @media (hover: hover) {
   a:hover {
-    color: var(--color-primary-hover);
+    color: var(--color-primary-text-hover);
   }
 }
 
 button,
 input,
+select,
 textarea {
   font: inherit;
   color: inherit;
@@ -86,12 +90,13 @@ button {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 3px solid var(--color-primary-text);
   outline-offset: 2px;
 }
 
 ::selection {
-  background: var(--color-primary-tint);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
 }
 
 .sr-only {
@@ -107,26 +112,41 @@ button {
   border: 0;
 }
 
+/* Colonna centrale delle pagine con sessione: barra, testata e contenuto la condividono. */
+.pp-wrap {
+  width: 100%;
+  max-width: var(--content-max);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
 /* ---- Campi di testo (direttiva ppInput) ---- */
 
 .pp-input {
   display: block;
   width: 100%;
-  min-height: var(--control-height);
-  padding: 0 var(--space-3);
+  min-height: var(--field-height);
+  padding: 0 var(--space-4);
   background: var(--color-bg);
   color: var(--color-text);
-  border: 1px solid var(--color-border-control);
-  border-radius: var(--radius-control);
+  border: 1.5px solid var(--color-border-control);
+  border-radius: var(--radius-field);
   font-size: var(--text-16);
   line-height: 1.4;
-  transition: border-color var(--motion-fast);
+  transition:
+    border-color var(--motion-fast),
+    box-shadow var(--motion-fast);
 }
 
 textarea.pp-input {
-  min-height: 6.5rem;
-  padding: var(--space-3);
+  min-height: 7rem;
+  padding: var(--space-3) var(--space-4);
   resize: vertical;
+}
+
+select.pp-input {
+  height: var(--field-height);
+  cursor: pointer;
 }
 
 .pp-input::placeholder {
@@ -142,10 +162,16 @@ textarea.pp-input {
 
 .pp-input:focus-visible {
   border-color: var(--color-primary);
+  outline: none;
+  box-shadow: 0 0 0 4px var(--color-primary-tint);
 }
 
 .pp-input[aria-invalid='true'] {
   border-color: var(--color-danger);
+}
+
+.pp-input[aria-invalid='true']:focus-visible {
+  box-shadow: 0 0 0 4px var(--color-danger-soft);
 }
 
 .pp-input:disabled {
@@ -159,11 +185,11 @@ textarea.pp-input {
 .pp-menu {
   display: flex;
   flex-direction: column;
-  min-width: 11rem;
-  padding: var(--space-1);
+  min-width: 12rem;
+  padding: var(--space-2);
   background: var(--color-bg);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-row);
   box-shadow: var(--shadow-floating);
 }
 
@@ -171,32 +197,30 @@ textarea.pp-input {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: var(--control-height);
+  min-height: var(--icon-button-size);
   padding: 0 var(--space-3);
   background: transparent;
   border: 0;
-  border-radius: 6px;
+  border-radius: 10px;
   color: var(--color-text);
   font-size: var(--text-16);
+  font-weight: var(--weight-medium);
   text-align: left;
   text-decoration: none;
   cursor: pointer;
 }
 
 .pp-menu-item:focus-visible {
-  background: var(--color-surface-muted);
+  background: var(--color-primary-soft);
   color: var(--color-text);
+  outline-offset: -3px;
 }
 
 @media (hover: hover) {
   .pp-menu-item:hover {
-    background: var(--color-surface-muted);
+    background: var(--color-primary-soft);
     color: var(--color-text);
   }
-}
-
-.pp-menu-item:focus-visible {
-  outline-offset: -2px;
 }
 
 .pp-menu-item.pp-menu-item--danger,
@@ -214,15 +238,19 @@ textarea.pp-input {
 
 .pp-dialog {
   background: var(--color-bg);
-  border: 1px solid var(--color-border);
   border-radius: var(--radius-panel);
   box-shadow: var(--shadow-floating);
 }
 
 .pp-side-panel {
   background: var(--color-bg);
-  border-left: 1px solid var(--color-border);
   box-shadow: var(--shadow-floating);
+}
+
+@media (min-width: 30rem) {
+  .pp-side-panel {
+    border-radius: var(--radius-panel) 0 0 var(--radius-panel);
+  }
 }
 
 .cdk-dialog-container {
@@ -236,8 +264,15 @@ textarea.pp-input {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* La ricerca comandi sta in alto, dove arriva l'occhio, non al centro. */
+.cdk-global-overlay-wrapper:has(> .pp-palette) {
+  align-items: flex-start !important;
+  padding-top: min(10vh, 6rem);
 }

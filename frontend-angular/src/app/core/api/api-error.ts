@@ -2,6 +2,9 @@ import { HttpErrorResponse } from '@angular/common/http';
 
 const GENERIC_MESSAGE = 'Qualcosa è andato storto. Riprova tra poco.';
 
+/** Errore nato nel browser, con un messaggio già pronto da mostrare. */
+export class UserError extends Error {}
+
 export function errorStatus(error: unknown): number | null {
   return error instanceof HttpErrorResponse ? error.status : null;
 }
@@ -11,6 +14,9 @@ export function errorStatus(error: unknown): number | null {
  * altrimenti un testo per codice di stato. Non mostra mai l'errore grezzo.
  */
 export function errorMessage(error: unknown, fallback: string = GENERIC_MESSAGE): string {
+  if (error instanceof UserError) {
+    return error.message;
+  }
   if (!(error instanceof HttpErrorResponse)) {
     return fallback;
   }
@@ -31,4 +37,13 @@ export function errorMessage(error: unknown, fallback: string = GENERIC_MESSAGE)
     return 'Il server ha avuto un problema. Riprova tra poco.';
   }
   return fallback;
+}
+
+/** Il server ha accettato la password ma vuole il codice della verifica in due passaggi. */
+export function needsSecondFactor(error: unknown): boolean {
+  return (
+    error instanceof HttpErrorResponse &&
+    error.status === 401 &&
+    (error.error as { richiedeCodice?: unknown } | null)?.richiedeCodice === true
+  );
 }

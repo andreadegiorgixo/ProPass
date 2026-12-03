@@ -32,10 +32,7 @@ export function visibleError(
 
 /** Dopo un invio non valido sposta il focus sul primo campo con errore. */
 export function focusFirstInvalid(root: HTMLElement, injector: Injector): void {
-  afterNextRender(
-    () => root.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
-    { injector },
-  );
+  afterNextRender(() => root.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(), {
+    injector,
+  });
 }
-
-export const MIN_PASSWORD_LENGTH = 8;

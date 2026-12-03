@@ -21,6 +21,10 @@ export const sessionExpiredInterceptor: HttpInterceptorFn = (request, next) => {
       ) {
         session.expire();
       }
+      // 423: la sessione è stata bloccata, per esempio da un'altra scheda o prima di ricaricare.
+      if (error instanceof HttpErrorResponse && error.status === 423) {
+        session.markLocked();
+      }
       return throwError(() => error);
     }),
   );

@@ -10,40 +10,64 @@
   --color-text: #000000;
   --color-text-muted: #5f5f5f;
 
+  /* Viola di marca: barra, testate, bottoni, logo. */
   --color-primary: #3b1380;
-  --color-primary-hover: #2c0e63;
-  --color-primary-tint: #f1ecfa;
+  --color-primary-hover: #2a0c5e;
   --color-on-primary: #ffffff;
+  --color-on-primary-muted: rgb(255 255 255 / 0.78);
+  --color-on-primary-line: rgb(255 255 255 / 0.45);
+  /* Sfumature chiare del viola: riga sotto il puntatore, selezione, tessere. */
+  --color-primary-soft: #f5f0fd;
+  --color-primary-tint: #e6dcf8;
+  --color-primary-mid: #7a4fc7;
+  /* Il viola quando è testo o contorno su fondo di pagina: nel tema scuro diventa chiaro. */
+  --color-primary-text: var(--color-primary);
+  --color-primary-text-hover: var(--color-primary-hover);
 
-  --color-border: #e3e3e3;
+  /* L'unico accento caldo: evidenziazioni e conferme. Il testo sopra è sempre viola scuro. */
+  --color-accent: #e4f45e;
+  --color-on-accent: #2a0c5e;
+  /* La spunta dei messaggi di conferma: nel tema scuro il messaggio è chiaro. */
+  --color-toast-accent: var(--color-accent);
+
+  --color-border: #e7e2ef;
   /* Bordo dei campi: i controlli devono avere almeno 3:1 di contrasto con lo sfondo (WCAG 1.4.11). */
-  --color-border-control: var(--color-text-muted);
-  --color-surface-muted: #f6f6f6;
+  --color-border-control: #8b8b8b;
+  --color-surface-muted: #f4f2f7;
 
   --color-danger: #b3261e;
   --color-danger-hover: #8f1d17;
+  --color-danger-soft: #fdeceb;
   --color-on-danger: #ffffff;
 
-  --color-scrim: rgb(0 0 0 / 0.4);
+  --color-scrim: rgb(20 8 40 / 0.5);
+  /* Filo attorno ad avatar e campioni di colore: i più chiari non si perdono sul bianco. */
+  --color-avatar-ring: rgb(30 10 70 / 0.16);
 
   /* ---- Tipografia ---- */
-  --font-sans: 'Onest Variable', sans-serif;
+  --font-sans: 'Bricolage Grotesque Variable', sans-serif;
   --font-mono: 'Geist Mono Variable', monospace;
+  /* I caratteri delle password: monospazio, a meno che l'utente preferisca quelli del testo. */
+  --font-password: var(--font-mono);
 
   --text-14: 0.875rem;
   --text-16: 1rem;
-  --text-20: 1.25rem;
-  --text-28: 1.75rem;
-  --text-40: 2.5rem;
+  --text-18: 1.125rem;
+  --text-24: 1.5rem;
+  --text-32: 2rem;
+  /* Titoli di pagina: crescono con lo schermo, da 40px a 72px. */
+  --text-display: clamp(2.5rem, 1.6rem + 4vw, 4.5rem);
 
   --weight-regular: 400;
   --weight-medium: 500;
-  --weight-title: 650;
+  --weight-title: 600;
   --weight-logo: 700;
 
-  --tracking-title: -0.02em;
+  --tracking-title: -0.025em;
+  --tracking-display: -0.04em;
   --leading-body: 1.5;
-  --leading-title: 1.15;
+  --leading-title: 1.1;
+  --leading-display: 1;
 
   /* ---- Spazi (multipli di 4px) ---- */
   --space-1: 0.25rem;
@@ -57,21 +81,26 @@
   --space-12: 3rem;
   --space-16: 4rem;
 
-  /* ---- Forme ---- */
-  --radius-control: 8px;
-  --radius-panel: 12px;
-  --control-height: 2.75rem;
-  --search-height: 3.25rem;
+  /* ---- Forme: ogni famiglia di elementi ha il suo raggio ---- */
+  --radius-pill: 999px;
+  --radius-field: 14px;
+  --radius-row: 16px;
+  --radius-search: 20px;
+  --radius-panel: 24px;
+  --control-height: 3rem;
+  --field-height: 3.25rem;
+  --icon-button-size: 2.75rem;
+  --search-height: 4rem;
   /* L'unica ombra: per ciò che galleggia (menu, pannello, finestre). */
-  --shadow-floating: 0 4px 16px rgb(0 0 0 / 0.12);
+  --shadow-floating: 0 8px 32px rgb(30 10 70 / 0.18);
 
   /* ---- Layout ---- */
-  --content-max: 60rem;
+  --content-max: 64rem;
   --gutter: 1rem;
 
   /* ---- Movimento ---- */
   --motion-fast: 150ms;
-  --motion-base: 200ms;
+  --motion-base: 220ms;
   --ease-out: cubic-bezier(0.2, 0, 0, 1);
 
   /* ---- Livelli ---- */
@@ -80,6 +109,6 @@
 
 @media (min-width: 45rem) {
   :root {
-    --gutter: 1.5rem;
+    --gutter: 2rem;
   }
 }

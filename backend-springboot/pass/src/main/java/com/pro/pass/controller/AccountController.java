@@ -14,7 +14,17 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.pro.pass.dto.AccountDTO;
 import com.pro.pass.dto.AccountRequestDTO;
+import com.pro.pass.dto.ConfermaPasswordDTO;
+import com.pro.pass.dto.CredenzialiDTO;
+import com.pro.pass.dto.RecuperoDTO;
+import com.pro.pass.dto.EliminaAccountDTO;
+import com.pro.pass.entity.TipoAttivita;
+import com.pro.pass.exception.AccountException.RichiestaErrataCampiNonInseritiException;
 import com.pro.pass.service.AccountService;
+import com.pro.pass.service.AttivitaService;
+import com.pro.pass.service.ChiaviService;
+import com.pro.pass.service.SessioneRegistro;
+import com.pro.pass.service.TentativiConfermaService;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -27,6 +37,10 @@ import lombok.RequiredArgsConstructor;
 public class AccountController {
 
     private final AccountService accountService;
+    private final ChiaviService chiaviService;
+    private final TentativiConfermaService tentativiConfermaService;
+    private final SessioneRegistro sessioneRegistro;
+    private final AttivitaService attivitaService;
 
     // ---------------------- CREATE (REGISTRAZIONE: UNICO ENDPOINT PUBBLICO) ----------------------
 
@@ -44,19 +58,67 @@ public class AccountController {
 
     // ---------------------- UPDATE (MODIFICA IL MIO ACCOUNT) ----------------------
 
+    // Cambiare email richiede la password: una sessione lasciata aperta non basta.
     @PutMapping ("/me")
     public AccountDTO updateMyAccount(@AuthenticationPrincipal Long accountId,
-            @RequestBody AccountRequestDTO accountRequestDTO) {
-        return accountService.updateAccountDTO(accountId, accountRequestDTO);
+            @RequestBody AccountRequestDTO accountRequestDTO, HttpServletRequest request) {
+        boolean email = accountService.cambiaEmail(accountId, accountRequestDTO);
+        if (email) {
+            conferma(accountId, accountRequestDTO.getPasswordAttuale());
+        }
+        AccountDTO aggiornato = accountService.updateAccountDTO(accountId, accountRequestDTO);
+        if (email) {
+            attivitaService.registra(accountId, TipoAttivita.EMAIL_CAMBIATA, request);
+        }
+        return aggiornato;
     }
 
-    // ---------------------- DELETE (ELIMINA IL MIO ACCOUNT E CHIUDE LA SESSIONE) ----------------------
+    // ---------------------- PASSWORD PRINCIPALE, CHIAVE DI RECUPERO, ESPORTAZIONE ----------------------
+
+    @PutMapping ("/me/credenziali")
+    public void cambiaPassword(@AuthenticationPrincipal Long accountId, @RequestBody CredenzialiDTO nuove,
+            HttpServletRequest request) {
+        conferma(accountId, nuove.passwordAttuale());
+        chiaviService.cambiaPassword(accountId, nuove);
+        // Chi era entrato con la password vecchia resta fuori.
+        sessioneRegistro.revocaAltre(accountId, request.getSession(false));
+        attivitaService.registra(accountId, TipoAttivita.PASSWORD_ACCOUNT_CAMBIATA, request);
+    }
+
+    @PutMapping ("/me/recupero")
+    public void cambiaRecupero(@AuthenticationPrincipal Long accountId, @RequestBody RecuperoDTO nuovo,
+            HttpServletRequest request) {
+        conferma(accountId, nuovo.passwordAttuale());
+        chiaviService.cambiaRecupero(accountId, nuovo);
+        attivitaService.registra(accountId, TipoAttivita.CHIAVE_RECUPERO_CAMBIATA, request);
+    }
+
+    // Il file lo prepara il browser: qui si richiede di nuovo la password e si annota l'esportazione.
+    @PostMapping ("/me/esportazione")
+    public void esportazione(@AuthenticationPrincipal Long accountId, @RequestBody ConfermaPasswordDTO richiesta,
+            HttpServletRequest request) {
+        conferma(accountId, richiesta.getPassword());
+        attivitaService.registra(accountId, TipoAttivita.ESPORTAZIONE, request);
+    }
+
+    // ---------------------- DELETE (ELIMINA IL MIO ACCOUNT E CHIUDE LE SESSIONI) ----------------------
 
     @DeleteMapping ("/me")
-    public void deleteMyAccount(@AuthenticationPrincipal Long accountId, Authentication authentication,
-            HttpServletRequest request, HttpServletResponse response) {
+    public void deleteMyAccount(@AuthenticationPrincipal Long accountId, @RequestBody EliminaAccountDTO richiesta,
+            Authentication authentication, HttpServletRequest request, HttpServletResponse response) {
+        if (!"ELIMINA".equals(richiesta.conferma())) {
+            throw new RichiestaErrataCampiNonInseritiException("Scrivi ELIMINA per confermare");
+        }
+        conferma(accountId, richiesta.password());
         accountService.deleteAccountById(accountId);
+        sessioneRegistro.revocaAltre(accountId, request.getSession(false));
         new SecurityContextLogoutHandler().logout(request, response, authentication);
+    }
+
+    private void conferma(Long accountId, String password) {
+        tentativiConfermaService.registraTentativo(accountId);
+        accountService.verificaPassword(accountId, password);
+        tentativiConfermaService.azzera(accountId);
     }
 
     // ---------------------- CHECK (VERIFICA SE UNA EMAIL È GIÀ IN USO, SOLO DA LOGGATI) ----------------------

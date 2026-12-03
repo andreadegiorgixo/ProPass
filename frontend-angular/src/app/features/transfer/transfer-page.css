@@ -1,0 +1,82 @@
+:host {
+  display: block;
+}
+
+/* ---- Testata viola, come nelle altre pagine ---- */
+
+.hero {
+  padding-bottom: var(--space-10);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--icon-button-size);
+  margin-left: calc(var(--space-3) * -1);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  color: var(--color-on-primary);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+  transition: background-color var(--motion-fast);
+}
+
+.back:focus-visible {
+  outline-color: var(--color-accent);
+}
+
+@media (hover: hover) {
+  .back:hover {
+    background: rgb(255 255 255 / 0.14);
+    color: var(--color-on-primary);
+  }
+}
+
+.title {
+  margin-top: var(--space-6);
+  font-size: var(--text-display);
+  letter-spacing: var(--tracking-display);
+  line-height: var(--leading-display);
+}
+
+.meta {
+  margin-top: var(--space-3);
+  color: var(--color-on-primary-muted);
+  font-size: var(--text-18);
+}
+
+/* ---- Sezioni: a sinistra cosa sono, a destra come si fanno ---- */
+
+.body {
+  padding-bottom: var(--space-16);
+}
+
+.setting {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  padding-block: var(--space-8);
+}
+
+.setting + .setting {
+  border-top: 1px solid var(--color-border);
+}
+
+.section-title {
+  font-size: var(--text-24);
+}
+
+.text {
+  margin-top: var(--space-2);
+  color: var(--color-text-muted);
+}
+
+@media (min-width: 52rem) {
+  .setting {
+    grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
+    column-gap: var(--space-16);
+  }
+}

@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'danger-outline' | 'ghost';
+export type ButtonVariant =
+  'primary' | 'secondary' | 'danger' | 'danger-outline' | 'ghost' | 'inverse-ghost' | 'inverse';
 
 /**
- * Bottone testuale. Si usa sugli elementi nativi: `<button ppButton variant="secondary">`.
+ * Bottone testuale a pillola. Si usa sugli elementi nativi: `<button ppButton variant="secondary">`.
+ * `inverse` è il bottone bianco da mettere sulle testate viola, `inverse-ghost` la sua azione di fianco.
  * Per i bottoni con sola icona c'è `ppIconButton`.
  */
 @Component({
@@ -21,9 +23,9 @@ export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'danger-outline
       justify-content: center;
       gap: var(--space-2);
       min-height: var(--control-height);
-      padding: 0 var(--space-5);
-      border: 1px solid transparent;
-      border-radius: var(--radius-control);
+      padding: 0 var(--space-6);
+      border: 1.5px solid transparent;
+      border-radius: var(--radius-pill);
       font-size: var(--text-16);
       font-weight: var(--weight-medium);
       line-height: 1.2;
@@ -36,7 +38,12 @@ export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'danger-outline
       transition:
         background-color var(--motion-fast),
         border-color var(--motion-fast),
-        color var(--motion-fast);
+        color var(--motion-fast),
+        transform var(--motion-fast) var(--ease-out);
+    }
+
+    :host(:active:not(:disabled)) {
+      transform: scale(0.97);
     }
 
     :host([data-variant='primary']) {
@@ -62,9 +69,20 @@ export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'danger-outline
     }
 
     :host([data-variant='ghost']) {
-      padding: 0 var(--space-3);
+      padding: 0 var(--space-4);
       background: transparent;
-      color: var(--color-primary);
+      color: var(--color-primary-text);
+    }
+
+    :host([data-variant='inverse']) {
+      background: var(--color-bg);
+      color: var(--color-primary-text);
+    }
+
+    :host([data-variant='inverse-ghost']) {
+      padding: 0 var(--space-4);
+      background: transparent;
+      color: var(--color-on-primary);
     }
 
     /* Hover solo dove esiste un puntatore: sul touch resterebbe "appiccicato" dopo il tocco. */
@@ -74,21 +92,35 @@ export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'danger-outline
         color: var(--color-on-primary);
       }
       :host([data-variant='secondary']:hover:not(:disabled)) {
-        background: var(--color-surface-muted);
-        color: var(--color-text);
+        background: var(--color-text);
+        color: var(--color-bg);
       }
       :host([data-variant='danger']:hover:not(:disabled)) {
         background: var(--color-danger-hover);
         color: var(--color-on-danger);
       }
       :host([data-variant='danger-outline']:hover:not(:disabled)) {
-        background: var(--color-surface-muted);
-        color: var(--color-danger);
+        background: var(--color-danger);
+        color: var(--color-on-danger);
       }
       :host([data-variant='ghost']:hover:not(:disabled)) {
-        background: var(--color-surface-muted);
-        color: var(--color-primary-hover);
+        background: var(--color-primary-soft);
+        color: var(--color-primary-text-hover);
       }
+      :host([data-variant='inverse']:hover:not(:disabled)) {
+        background: var(--color-accent);
+        color: var(--color-on-accent);
+      }
+      :host([data-variant='inverse-ghost']:hover:not(:disabled)) {
+        background: rgb(255 255 255 / 0.14);
+        color: var(--color-on-primary);
+      }
+    }
+
+    /* Sulle testate viola il focus è limone: il viola scuro non si vedrebbe. */
+    :host([data-variant='inverse']:focus-visible),
+    :host([data-variant='inverse-ghost']:focus-visible) {
+      outline-color: var(--color-accent);
     }
 
     :host(:disabled:not(.is-loading)) {

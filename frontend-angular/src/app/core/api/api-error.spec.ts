@@ -20,11 +20,15 @@ describe('errorMessage', () => {
   });
 
   it('server irraggiungibile (status 0)', () => {
-    expect(errorMessage(http(0))).toBe('Il server non risponde. Controlla la connessione e riprova.');
+    expect(errorMessage(http(0))).toBe(
+      'Il server non risponde. Controlla la connessione e riprova.',
+    );
   });
 
   it('403: invita a ricaricare (token CSRF mancante)', () => {
-    expect(errorMessage(http(403))).toBe('Operazione non consentita. Ricarica la pagina e riprova.');
+    expect(errorMessage(http(403))).toBe(
+      'Operazione non consentita. Ricarica la pagina e riprova.',
+    );
   });
 
   it('5xx: messaggio generico, mai il corpo grezzo', () => {

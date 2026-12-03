@@ -1,324 +1,205 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { Observable, Subject, of, throwError } from 'rxjs';
+import { firstValueFrom, of, throwError } from 'rxjs';
 
-import { PasswordDto } from '../../core/api/models';
+import { BatchImportInput, EntryUpdateInput, NewEntryInput, VoceDto } from '../../core/api/models';
 import { PasswordApi } from '../../core/api/password-api';
+import { PreferencesApi, SealedPreferences } from '../../core/api/preferences-api';
+import { Sealed } from '../../core/crypto/crypto';
+import { VaultKeyring } from '../../core/crypto/vault-keyring';
+import { openKeyring, sealedEntry } from '../../testing/crypto';
 import { makePassword } from '../../testing/fixtures';
-import { SEARCH_DEBOUNCE_MS, VaultService } from './vault-service';
+import { VaultService } from './vault-service';
 
-const GITHUB = makePassword(1, 'GitHub');
-const GMAIL = makePassword(2, 'Gmail');
-const BANCA = makePassword(3, 'Banca');
-
-function createApi() {
+/** Un server in memoria: conosce solo blocchi cifrati. */
+function createServer() {
+  let voci: VoceDto[] = [];
+  let preferences: SealedPreferences = {};
+  let nextId = 100;
+  const add = (input: NewEntryInput): VoceDto => {
+    const voce = {
+      id: nextId++,
+      ...input,
+      creazionePassword: '2026-12-03',
+      eliminataIl: null,
+      versione: 0,
+    };
+    voci = [...voci, voce];
+    return voce;
+  };
+  const change = (id: number, input: EntryUpdateInput): VoceDto => {
+    const current = voci.find((voce) => voce.id === id)!;
+    const updated = { ...current, dati: input.dati, versione: current.versione + 1 };
+    voci = voci.map((voce) => (voce.id === id ? updated : voce));
+    return updated;
+  };
+  const api = {
+    list: vi.fn(() => of(voci)),
+    create: vi.fn((input: NewEntryInput) => of(add(input))),
+    update: vi.fn((id: number, input: EntryUpdateInput) => of(change(id, input))),
+    importBatch: vi.fn((input: BatchImportInput) =>
+      of([...input.aggiornate.map((item) => change(item.id, item)), ...input.nuove.map(add)]),
+    ),
+    remove: vi.fn((id: number) => {
+      voci = voci.filter((voce) => voce.id !== id);
+      return of(undefined);
+    }),
+  };
+  const preferencesApi = {
+    read: () => of(preferences),
+    write: (kind: string, sealed: Sealed) => {
+      preferences = { ...preferences, [kind]: sealed };
+      return of(undefined);
+    },
+  };
   return {
-    list: vi.fn<() => Observable<PasswordDto[]>>(),
-    searchByNome: vi.fn<(term: string) => Observable<PasswordDto[]>>(),
-    searchByUsername: vi.fn<(term: string) => Observable<PasswordDto[]>>(),
-    searchByLink: vi.fn<(term: string) => Observable<PasswordDto[]>>(),
-    create: vi.fn(),
-    update: vi.fn(),
-    remove: vi.fn(),
+    api,
+    preferencesApi,
+    seed: (list: VoceDto[]) => (voci = list),
+    stored: () => JSON.stringify([voci, preferences]),
   };
 }
 
 describe('VaultService', () => {
-  let api: ReturnType<typeof createApi>;
+  let server: ReturnType<typeof createServer>;
 
-  beforeEach(() => {
-    vi.useFakeTimers();
-    api = createApi();
-    api.list.mockReturnValue(of([GMAIL, BANCA, GITHUB]));
-    api.searchByNome.mockReturnValue(of([]));
-    api.searchByUsername.mockReturnValue(of([]));
-    api.searchByLink.mockReturnValue(of([]));
+  beforeEach(async () => {
+    server = createServer();
     TestBed.configureTestingModule({
-      providers: [VaultService, { provide: PasswordApi, useValue: api }],
+      providers: [
+        VaultService,
+        { provide: PasswordApi, useValue: server.api },
+        { provide: PreferencesApi, useValue: server.preferencesApi },
+      ],
     });
+    const keyring = TestBed.inject(VaultKeyring);
+    await openKeyring(keyring);
+    server.seed(
+      await Promise.all(
+        [makePassword(1, 'Gmail'), makePassword(2, 'Banca'), makePassword(3, 'GitHub')].map(
+          (item) => sealedEntry(keyring, item),
+        ),
+      ),
+    );
   });
 
-  afterEach(() => vi.useRealTimers());
+  async function create(): Promise<VaultService> {
+    const service = TestBed.inject(VaultService);
+    await vi.waitFor(() => expect(service.status()).not.toBe('loading'));
+    return service;
+  }
 
-  const create = () => TestBed.inject(VaultService);
   const names = (service: VaultService) => service.items().map((item) => item.nomePassword);
 
-  describe('caricamento iniziale', () => {
-    it('carica l\'elenco completo, ordinato per nome, e ne ricorda il conteggio', () => {
-      const service = create();
+  const INPUT = {
+    nomePassword: 'Zeta',
+    password: 'parola-riservata',
+    link: 'zeta.example',
+    username: 'utente-riservato',
+    note: null,
+  };
 
-      expect(api.list).toHaveBeenCalledTimes(1);
-      expect(names(service)).toEqual(['Banca', 'GitHub', 'Gmail']);
-      expect(service.total()).toBe(3);
-      expect(service.view()).toBe('list');
-    });
+  it('scarica, decifra e ordina per nome', async () => {
+    const service = await create();
 
-    it('vault vuoto: vista "empty"', () => {
-      api.list.mockReturnValue(of([]));
-      const service = create();
-
-      expect(service.view()).toBe('empty');
-      expect(service.total()).toBe(0);
-    });
-
-    it('errore di caricamento: vista "error", poi "Riprova" lo recupera', () => {
-      api.list.mockReturnValueOnce(throwError(() => new Error('boom')));
-      const service = create();
-
-      expect(service.view()).toBe('error');
-      expect(service.errorMessage()).toBeTruthy();
-
-      service.reload();
-
-      expect(service.view()).toBe('list');
-      expect(service.errorMessage()).toBeNull();
-    });
+    expect(names(service)).toEqual(['Banca', 'GitHub', 'Gmail']);
+    expect(service.total()).toBe(3);
+    expect(service.view()).toBe('list');
   });
 
-  describe('ricerca', () => {
-    it('aspetta 300 ms di pausa e fa una sola richiesta per l\'ultimo testo', () => {
-      const service = create();
-      service.setFilter('nome');
+  it('errore di caricamento: vista "error", poi "Riprova" lo recupera', async () => {
+    server.api.list.mockReturnValueOnce(throwError(() => new Error('boom')));
+    const service = await create();
+    expect(service.view()).toBe('error');
 
-      service.setQuery('g');
-      vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS - 100);
-      service.setQuery('gi');
-      vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS - 100);
-      service.setQuery('git');
-      expect(api.searchByNome).not.toHaveBeenCalled();
+    service.reload();
 
-      vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
-
-      expect(api.searchByNome).toHaveBeenCalledTimes(1);
-      expect(api.searchByNome).toHaveBeenCalledWith('git');
-    });
-
-    it('ignora gli spazi ai bordi e non ripete la stessa ricerca', () => {
-      const service = create();
-      service.setFilter('nome');
-
-      service.setQuery('git');
-      vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
-      service.setQuery('  git ');
-      vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
-
-      expect(api.searchByNome).toHaveBeenCalledTimes(1);
-    });
-
-    it.each([
-      ['nome', 'searchByNome'],
-      ['username', 'searchByUsername'],
-      ['link', 'searchByLink'],
-    ] as const)('filtro "%s": interroga solo %s', (filter, method) => {
-      const service = create();
-      service.setFilter(filter);
-
-      service.setQuery('git');
-      vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
-
-      for (const other of ['searchByNome', 'searchByUsername', 'searchByLink'] as const) {
-        expect(api[other]).toHaveBeenCalledTimes(other === method ? 1 : 0);
-      }
-    });
-
-    it('filtro "tutto": i tre endpoint, risultati uniti senza duplicati e ordinati', () => {
-      api.searchByNome.mockReturnValue(of([GITHUB]));
-      api.searchByUsername.mockReturnValue(of([GMAIL, GITHUB]));
-      api.searchByLink.mockReturnValue(of([BANCA, GITHUB]));
-      const service = create();
-
-      service.setQuery('rossi');
-      vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
-
-      expect(api.searchByNome).toHaveBeenCalledWith('rossi');
-      expect(api.searchByUsername).toHaveBeenCalledWith('rossi');
-      expect(api.searchByLink).toHaveBeenCalledWith('rossi');
-      expect(names(service)).toEqual(['Banca', 'GitHub', 'Gmail']);
-      expect(service.term()).toBe('rossi');
-    });
-
-    it('cambiare filtro con del testo ripete subito la ricerca, senza attese', () => {
-      const service = create();
-      service.setQuery('git');
-      vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
-      api.searchByLink.mockClear();
-
-      service.setFilter('link');
-
-      expect(api.searchByLink).toHaveBeenCalledTimes(1);
-    });
-
-    it('cambiare filtro a campo vuoto non fa richieste', () => {
-      const service = create();
-      api.list.mockClear();
-
-      service.setFilter('username');
-
-      expect(api.list).not.toHaveBeenCalled();
-      expect(api.searchByUsername).not.toHaveBeenCalled();
-    });
-
-    it('svuotare il campo ricarica l\'elenco completo subito', () => {
-      const service = create();
-      service.setQuery('git');
-      vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
-      api.list.mockClear();
-
-      service.clearQuery();
-
-      expect(api.list).toHaveBeenCalledTimes(1);
-      expect(service.query()).toBe('');
-      expect(service.term()).toBe('');
-    });
-
-    it('un testo digitato prima dello svuotamento non riemerge dopo', () => {
-      const service = create();
-      service.setQuery('git');
-      service.clearQuery();
-      api.searchByNome.mockClear();
-      api.searchByUsername.mockClear();
-      api.searchByLink.mockClear();
-
-      vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS * 2);
-
-      expect(api.searchByNome).not.toHaveBeenCalled();
-      expect(api.searchByUsername).not.toHaveBeenCalled();
-      expect(api.searchByLink).not.toHaveBeenCalled();
-    });
-
-    it('nessun risultato: vista "no-results" con il testo cercato', () => {
-      const service = create();
-
-      service.setQuery('zzz');
-      vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
-
-      expect(service.view()).toBe('no-results');
-      expect(service.term()).toBe('zzz');
-    });
-
-    it('annulla la richiesta superata: la risposta in ritardo non sovrascrive quella nuova', () => {
-      const slow = new Subject<PasswordDto[]>();
-      api.searchByNome.mockReturnValueOnce(slow).mockReturnValueOnce(of([GMAIL]));
-      const service = create();
-      service.setFilter('nome');
-
-      service.setQuery('g');
-      vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
-      service.setQuery('gm');
-      vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
-      expect(names(service)).toEqual(['Gmail']);
-
-      slow.next([GITHUB]);
-
-      expect(names(service)).toEqual(['Gmail']);
-      expect(slow.observed).toBe(false);
-    });
-
-    it('il totale del vault non cambia mentre si cerca', () => {
-      api.searchByNome.mockReturnValue(of([GITHUB]));
-      const service = create();
-      service.setFilter('nome');
-
-      service.setQuery('git');
-      vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
-
-      expect(service.items()).toHaveLength(1);
-      expect(service.total()).toBe(3);
-    });
+    await vi.waitFor(() => expect(service.view()).toBe('list'));
   });
 
-  describe('modifiche', () => {
-    it('create: aggiorna il conteggio e ricarica l\'elenco', () => {
-      const created = makePassword(4, 'Zeta');
-      api.create.mockReturnValue(of(created));
-      const service = create();
-      api.list.mockReturnValue(of([GMAIL, BANCA, GITHUB, created]));
+  it('cerca in memoria, dopo una pausa, senza chiedere nulla al server', async () => {
+    const service = await create();
+    server.api.list.mockClear();
 
-      service.create({ nomePassword: 'Zeta', password: 'x', link: 'zeta.it', username: 'u', note: null }).subscribe();
+    service.setQuery('git');
+    expect(service.term()).toBe('');
 
-      expect(api.list).toHaveBeenCalledTimes(2);
-      expect(service.total()).toBe(4);
-      expect(names(service)).toEqual(['Banca', 'GitHub', 'Gmail', 'Zeta']);
-    });
+    await vi.waitFor(() => expect(names(service)).toEqual(['GitHub']));
+    expect(service.total()).toBe(3);
+    service.setQuery('zzz');
+    await vi.waitFor(() => expect(service.view()).toBe('no-results'));
+    service.clearQuery();
+    expect(names(service)).toHaveLength(3);
+    expect(server.api.list).not.toHaveBeenCalled();
+  });
 
-    it('create: la riga compare subito, senza aspettare il ricaricamento', () => {
-      const created = makePassword(4, 'Zeta');
-      api.create.mockReturnValue(of(created));
-      const service = create();
-      // Il ricaricamento resta in attesa: l'elenco deve già contenere la nuova password.
-      api.list.mockReturnValue(new Subject<PasswordDto[]>());
+  it('ciò che si salva arriva al server solo cifrato', async () => {
+    const service = await create();
 
-      service.create({ nomePassword: 'Zeta', password: 'x', link: 'zeta.it', username: 'u', note: null }).subscribe();
+    await firstValueFrom(service.create(INPUT));
 
-      expect(names(service)).toEqual(['Banca', 'GitHub', 'Gmail', 'Zeta']);
-      expect(service.busy()).toBe(true);
-    });
+    await vi.waitFor(() => expect(names(service)).toEqual(['Banca', 'GitHub', 'Gmail', 'Zeta']));
+    expect(server.stored()).not.toContain('Zeta');
+    expect(server.stored()).not.toContain('riservat');
+  });
 
-    it('create durante una ricerca: non inserisce la riga, decide il ricaricamento', () => {
-      const created = makePassword(4, 'Zeta');
-      api.create.mockReturnValue(of(created));
-      api.searchByNome.mockReturnValue(of([GITHUB]));
-      const service = create();
-      service.setFilter('nome');
-      service.setQuery('git');
-      vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
-      api.searchByNome.mockReturnValue(new Subject<PasswordDto[]>());
+  it('cambiando la password la precedente resta nella cronologia', async () => {
+    const service = await create();
+    const item = service.items()[0]!;
 
-      service.create({ nomePassword: 'Zeta', password: 'x', link: 'zeta.it', username: 'u', note: null }).subscribe();
+    await firstValueFrom(
+      service.update(item.id, { ...INPUT, password: 'nuova', versione: item.versione }),
+    );
 
-      expect(names(service)).toEqual(['GitHub']);
-    });
+    await expect(firstValueFrom(service.history(item.id))).resolves.toMatchObject([
+      { password: 'secret-2' },
+    ]);
+  });
 
-    it('update: la riga mostra subito il nuovo nome, nell\'ordine giusto', () => {
-      const renamed = makePassword(GITHUB.id, 'Zeta');
-      api.update.mockReturnValue(of(renamed));
-      const service = create();
-      api.list.mockReturnValue(new Subject<PasswordDto[]>());
+  it('un conflitto (409) rilegge il vault', async () => {
+    const service = await create();
+    server.api.update.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 409 })));
+    server.api.list.mockClear();
 
-      service.update(GITHUB.id, { nomePassword: 'Zeta', password: 'x', link: 'l', username: 'u', note: null }).subscribe();
+    await expect(
+      firstValueFrom(service.update(1, { ...INPUT, versione: 0 })),
+    ).rejects.toBeInstanceOf(HttpErrorResponse);
+    expect(server.api.list).toHaveBeenCalled();
+  });
 
-      expect(names(service)).toEqual(['Banca', 'Gmail', 'Zeta']);
-    });
+  it('non cifra una voce incompleta', async () => {
+    const service = await create();
 
-    it('remove: toglie subito la riga e riduce il conteggio', () => {
-      api.remove.mockReturnValue(of(undefined));
-      const service = create();
-      api.list.mockReturnValue(of([GMAIL, BANCA]));
+    await expect(firstValueFrom(service.create({ ...INPUT, link: '' }))).rejects.toThrow(
+      'Manca il link',
+    );
+    expect(server.api.create).not.toHaveBeenCalled();
+  });
 
-      service.remove(GITHUB.id).subscribe();
+  it('importazione: nuove e aggiornate in una sola richiesta', async () => {
+    const service = await create();
 
-      expect(api.remove).toHaveBeenCalledWith(GITHUB.id);
-      expect(service.total()).toBe(2);
-      expect(names(service)).toEqual(['Banca', 'Gmail']);
-    });
+    const result = await firstValueFrom(
+      service.importEntries({
+        nuove: [INPUT],
+        aggiornate: [{ id: 1, input: { ...INPUT, nomePassword: 'Gmail', password: 'altra' } }],
+      }),
+    );
 
-    it('update: ricarica senza toccare il conteggio', () => {
-      api.update.mockReturnValue(of(GITHUB));
-      const service = create();
-      api.list.mockClear();
+    expect(result).toEqual({ aggiunte: 1, aggiornate: 1 });
+    expect(server.api.importBatch).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(service.total()).toBe(4));
+  });
 
-      service.update(GITHUB.id, { nomePassword: 'GitHub', password: 'x', link: 'l', username: 'u', note: null }).subscribe();
+  it("l'esito del controllo violazioni si salva cifrato e decade se la password cambia", async () => {
+    const service = await create();
 
-      expect(api.list).toHaveBeenCalledTimes(1);
-      expect(service.total()).toBe(3);
-    });
+    await firstValueFrom(service.saveBreachResults([{ id: 1, violazioni: 12, versione: 0 }]));
+    const find = async () =>
+      (await firstValueFrom(service.listAll())).find((item) => item.id === 1)!;
+    expect((await find()).violazioni).toBe(12);
 
-    it('dopo una modifica durante una ricerca ripete la ricerca, non l\'elenco completo', () => {
-      api.remove.mockReturnValue(of(undefined));
-      api.searchByNome.mockReturnValue(of([GITHUB, GMAIL]));
-      const service = create();
-      service.setFilter('nome');
-      service.setQuery('g');
-      vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
-      api.list.mockClear();
-      api.searchByNome.mockClear();
-      api.searchByNome.mockReturnValue(of([GMAIL]));
-
-      service.remove(GITHUB.id).subscribe();
-
-      expect(api.list).not.toHaveBeenCalled();
-      expect(api.searchByNome).toHaveBeenCalledWith('g');
-      expect(names(service)).toEqual(['Gmail']);
-      expect(service.total()).toBe(2);
-    });
+    await firstValueFrom(service.update(1, { ...INPUT, password: 'diversa', versione: 0 }));
+    expect((await find()).violazioni).toBeNull();
   });
 });

@@ -3,7 +3,14 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { API_BASE, silentUnauthorized } from './api.config';
-import { AccountDto, AccountInput, AccountUpdate } from './models';
+import {
+  AccountDto,
+  AccountUpdate,
+  CredentialsInput,
+  DeleteAccountInput,
+  RecoveryInput,
+  RegisterInput,
+} from './models';
 
 @Injectable({ providedIn: 'root' })
 export class AccountApi {
@@ -11,7 +18,7 @@ export class AccountApi {
   private readonly url = `${API_BASE}/account`;
 
   /** Registrazione. Il backend non apre la sessione: serve poi il login. */
-  register(input: AccountInput): Observable<AccountDto> {
+  register(input: RegisterInput): Observable<AccountDto> {
     return this.http.post<AccountDto>(this.url, input);
   }
 
@@ -24,7 +31,21 @@ export class AccountApi {
     return this.http.put<AccountDto>(`${this.url}/me`, changes);
   }
 
-  remove(): Observable<void> {
-    return this.http.delete<void>(`${this.url}/me`);
+  /** Nuova password principale: la chiave del vault viene solo riavvolta. */
+  changeCredentials(input: CredentialsInput): Observable<void> {
+    return this.http.put<void>(`${this.url}/me/credenziali`, input);
+  }
+
+  changeRecovery(input: RecoveryInput): Observable<void> {
+    return this.http.put<void>(`${this.url}/me/recupero`, input);
+  }
+
+  /** Il file lo prepara il browser: il server ricontrolla chi è e annota l'esportazione. */
+  confirmExport(password: string): Observable<void> {
+    return this.http.post<void>(`${this.url}/me/esportazione`, { password });
+  }
+
+  remove(input: DeleteAccountInput): Observable<void> {
+    return this.http.delete<void>(`${this.url}/me`, { body: input });
   }
 }

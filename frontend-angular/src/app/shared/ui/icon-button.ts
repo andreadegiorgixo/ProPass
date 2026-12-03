@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 /**
- * Bottone con sola icona, 44×44. L'etichetta è obbligatoria: diventa nome accessibile e tooltip.
+ * Bottone rotondo con sola icona, 44×44. L'etichetta è obbligatoria: diventa nome accessibile e
+ * tooltip. Con `aria-pressed="true"` si colora di viola.
  * Uso: `<button ppIconButton type="button" label="Copia password"><pp-icon name="copy" /></button>`.
  */
 @Component({
@@ -14,27 +15,31 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       align-items: center;
       justify-content: center;
       flex: none;
-      width: var(--control-height);
-      height: var(--control-height);
+      width: var(--icon-button-size);
+      height: var(--icon-button-size);
       padding: 0;
       background: transparent;
-      border: 1px solid transparent;
-      border-radius: var(--radius-control);
+      border: 0;
+      border-radius: 50%;
       color: var(--color-text);
       cursor: pointer;
       touch-action: manipulation;
       -webkit-tap-highlight-color: transparent;
-      transition: background-color var(--motion-fast);
+      transition:
+        background-color var(--motion-fast),
+        color var(--motion-fast);
     }
 
     @media (hover: hover) {
       :host(:hover:not(:disabled)) {
-        background: var(--color-surface-muted);
+        background: var(--color-primary-tint);
+        color: var(--color-primary-text-hover);
       }
     }
 
     :host([aria-pressed='true']) {
-      color: var(--color-primary);
+      background: var(--color-primary-tint);
+      color: var(--color-primary-text);
     }
   `,
   template: `<ng-content />`,

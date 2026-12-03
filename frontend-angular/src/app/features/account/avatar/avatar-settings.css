@@ -1,0 +1,128 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.photo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5);
+  margin: calc(var(--space-3) * -1);
+  padding: var(--space-3);
+  border: 2px dashed transparent;
+  border-radius: var(--radius-panel);
+  transition:
+    background-color var(--motion-fast),
+    border-color var(--motion-fast);
+}
+
+.photo.is-dragging {
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary-mid);
+}
+
+pp-avatar {
+  --avatar-size: 6rem;
+}
+
+.photo-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.hint {
+  color: var(--color-text-muted);
+  font-size: var(--text-14);
+}
+
+legend {
+  margin-bottom: var(--space-3);
+  padding: 0;
+  font-size: var(--text-14);
+  font-weight: var(--weight-medium);
+}
+
+fieldset .hint {
+  margin-top: var(--space-3);
+}
+
+/* Due file da cinque, uguali su ogni schermo. */
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(5, var(--icon-button-size));
+  gap: var(--space-3);
+}
+
+.swatch {
+  position: relative;
+  width: var(--icon-button-size);
+  height: var(--icon-button-size);
+  cursor: pointer;
+}
+
+/* Il controllo vero copre il pallino, invisibile: clic, tastiera e screen reader restano i suoi. */
+.swatch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.dot {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--color-avatar-ring);
+  pointer-events: none;
+  transition: transform var(--motion-fast) var(--ease-out);
+}
+
+/* Solo finché non c'è un colore personalizzato: poi valgono colore e lettera come per gli altri. */
+.swatch--custom .dot:not([data-letter]) {
+  background: var(--color-bg);
+  border: 1.5px dashed var(--color-border-control);
+  color: var(--color-primary-text);
+}
+
+.dot[data-letter='brand'] {
+  color: var(--color-primary-text);
+}
+
+.dot[data-letter='light'] {
+  color: var(--color-on-primary);
+}
+
+.dot[data-letter='dark'] {
+  color: var(--color-text);
+}
+
+input:checked + .dot,
+.swatch--custom.is-selected .dot {
+  outline: 2px solid var(--color-primary-text);
+  outline-offset: 2px;
+}
+
+input:focus-visible + .dot {
+  outline: 3px solid var(--color-primary-text);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .swatch:hover .dot {
+    transform: scale(1.08);
+  }
+}

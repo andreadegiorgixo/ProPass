@@ -31,12 +31,15 @@ Interfaccia web di ProPass (Angular 22). Parla con il backend Spring Boot di
 
 ```
 src/app/
-  core/           api (un servizio per risorsa), sessione, guard, interceptor, cornice
+  core/           api (un servizio per risorsa), crypto, sessione, guard, interceptor, cornice
   shared/ui/      bottone, campo, icone, logo, finestra di conferma, toast
   features/
     auth/         accesso e registrazione
     vault/        elenco, ricerca, pannello password (VaultService = unico accesso ai dati)
-    account/      dati personali, password dell'account, uscita, eliminazione
+    transfer/     importazione ed esportazione, tutte nel browser
+    conversion/   passaggio alla cifratura nel browser dei dati esistenti
+    account/      immagine del profilo (avatar/: colore, foto, ritaglio), dati personali,
+                  password dell'account, uscita, eliminazione
 src/styles/
   tokens.css      colori, font, misure: l'unico posto in cui compaiono i valori
   base.css        reset e stili condivisi (campi, menu, finestre)
@@ -44,11 +47,12 @@ src/styles/
 
 ## Note
 
-- **Ricerca**: con campo vuoto si carica `GET /api/password`; con del testo si interroga il
-  backend dopo 300 ms di pausa. Filtro "Tutto" = nome, username e link insieme, risultati uniti
-  senza duplicati. Un 404 di ricerca è "nessun risultato".
+- **Cifratura**: il server riceve e restituisce solo blocchi cifrati (`core/crypto/`). La chiave
+  del vault sta in memoria, non estraibile, e si butta al blocco, all'uscita e al ricaricamento.
+- **Ricerca**: il vault si scarica, si decifra e si cerca tutto nel browser, dopo 300 ms di pausa.
+- **Argon2id** gira in un Web Worker (`tsconfig.worker.json`).
 - **Dati in memoria**: le password non vengono mai scritte in `localStorage` o `sessionStorage`
   e spariscono all'uscita.
-- **Font**: Onest e Geist Mono, installati da npm e serviti in locale (nessuna chiamata esterna).
+- **Font**: Bricolage Grotesque (titoli e testo) e Geist Mono (solo password in chiaro), installati da npm e serviti in locale (nessuna chiamata esterna).
 - **Node**: Angular 22 supporta Node 22.22+, 24.15+ e 26+. Con Node 25 la CLI funziona ma stampa
   un avviso "Unsupported".
