@@ -1,0 +1,169 @@
+.sentence {
+  margin-block: var(--space-6) clamp(4rem, 10vw, 8rem);
+  max-width: 60rem;
+  font-size: clamp(1.75rem, 1rem + 3.4vw, 3.75rem);
+  font-weight: var(--weight-title);
+  letter-spacing: var(--tracking-title);
+  line-height: 1.15;
+}
+.sentence span {
+  opacity: 0.14;
+  transition: opacity 300ms;
+}
+.sentence span.is-lit {
+  opacity: 1;
+}
+.steps {
+  display: grid;
+  gap: var(--space-10);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.step {
+  position: sticky;
+  top: 6rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: var(--space-10);
+  align-items: center;
+  min-height: 26rem;
+  padding: clamp(1.5rem, 4vw, 3.5rem);
+  border: 1px solid var(--color-border);
+  border-radius: 2rem;
+  background: var(--color-surface-muted);
+  box-shadow: var(--shadow-floating);
+}
+.step:nth-child(2) {
+  top: 7.25rem;
+}
+.step:nth-child(3) {
+  top: 8.5rem;
+}
+.step--violet {
+  background: var(--color-primary);
+  border-color: transparent;
+  color: var(--color-on-primary);
+}
+.step--lemon {
+  background: var(--color-accent);
+  border-color: transparent;
+  color: var(--color-on-accent);
+}
+.number {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  margin-bottom: var(--space-5);
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  font-weight: var(--weight-logo);
+}
+h3 {
+  margin-bottom: var(--space-4);
+  font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.75rem);
+  line-height: var(--leading-title);
+}
+.demo {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-6);
+  border-radius: var(--radius-panel);
+  background: #fff;
+  color: #000;
+}
+.label {
+  color: #5f5f5f;
+  font-size: var(--text-14);
+  font-weight: var(--weight-medium);
+}
+.typed {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  width: 100%;
+  padding: var(--space-5);
+  border: 2px solid #3b1380;
+  border-radius: var(--radius-field);
+}
+.typed i {
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  background: #000;
+  animation: type 3.2s infinite both;
+}
+.key {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: #f5f0fd;
+  color: #3b1380;
+  font-weight: var(--weight-medium);
+}
+input {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--field-height);
+  padding-inline: var(--space-4);
+  border: 1px solid #8b8b8b;
+  border-radius: var(--radius-field);
+  background: #fff;
+  color: #000;
+  font: inherit;
+}
+input:focus-visible {
+  outline: 3px solid #3b1380;
+  outline-offset: 2px;
+}
+.cipher {
+  width: 100%;
+  min-height: 4.5em;
+  font-family: var(--font-mono);
+  font-size: var(--text-14);
+  overflow-wrap: anywhere;
+  color: #3b1380;
+}
+.password {
+  min-height: 3em;
+  font-family: var(--font-mono);
+  font-size: clamp(1.15rem, 1rem + 0.8vw, 1.6rem);
+  overflow-wrap: anywhere;
+}
+.password span {
+  display: inline-block;
+  animation: drop 320ms var(--ease-out) both;
+}
+@keyframes type {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  8%,
+  85% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-0.8em);
+  }
+}
+@media (max-width: 47.99rem), (max-height: 40rem) {
+  .step {
+    position: static;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .typed i,
+  .password span {
+    animation: none;
+  }
+}

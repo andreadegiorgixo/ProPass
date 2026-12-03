@@ -118,7 +118,7 @@ export class RecoveryKey {
 
   protected download(): void {
     const lines = [
-      'ProPass, chiave di recupero',
+      'YouPass, chiave di recupero',
       ...(this.email() ? [`Account: ${this.email()}`] : []),
       `Creata il ${today()}`,
       '',
@@ -130,7 +130,7 @@ export class RecoveryKey {
     saveFile(
       this.document,
       new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' }),
-      'propass-chiave-di-recupero.txt',
+      'youpass-chiave-di-recupero.txt',
     );
   }
 }

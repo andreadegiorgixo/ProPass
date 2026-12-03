@@ -7,12 +7,12 @@ const WIDTHS = [28, 40, 32, 28, 48, 14];
 const HEADER_VIOLET = '#3B1380';
 
 const INSTRUCTIONS = [
-  'Come compilare il modello di ProPass',
+  'Come compilare il modello di YouPass',
   '1. Scrivi una password per riga nel foglio "Password", sotto l\'intestazione.',
   '2. Nome, Link, Username e Password sono obbligatori. Le Note sono facoltative.',
-  '3. La colonna "Creata il" si può lasciare vuota: la data la mette ProPass.',
+  '3. La colonna "Creata il" si può lasciare vuota: la data la mette YouPass.',
   '4. Per password o username fatti di sole cifre, imposta prima la cella come Testo.',
-  '5. Salva il file e caricalo in ProPass, nella pagina "Importa ed esporta".',
+  '5. Salva il file e caricalo in YouPass, nella pagina "Importa ed esporta".',
   "Attenzione: il file contiene password in chiaro. Eliminalo dopo l'importazione.",
 ];
 

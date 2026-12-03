@@ -52,7 +52,7 @@ describe('TwoFactor', () => {
     await submit('input[type=password]', 'una-password-1');
     const prepare = await vi.waitFor(() => http.expectOne('/api/account/me/2fa/prepara'));
     expect(prepare.request.body).toEqual({ password: 'chiave di una-password-1' });
-    prepare.flush({ segreto: 'GEZDGNBV', uri: 'otpauth://totp/ProPass:a?secret=GEZDGNBV' });
+    prepare.flush({ segreto: 'GEZDGNBV', uri: 'otpauth://totp/YouPass:a?secret=GEZDGNBV' });
     await fixture.whenStable();
     expect(element.textContent).toContain('GEZDGNBV');
 
@@ -68,7 +68,7 @@ describe('TwoFactor', () => {
   });
 
   it('il QR è un disegno creato nel browser, senza servizi esterni', async () => {
-    const source = await qrDataUrl('otpauth://totp/ProPass:a?secret=GEZDGNBV');
+    const source = await qrDataUrl('otpauth://totp/YouPass:a?secret=GEZDGNBV');
 
     expect(source.startsWith('data:image/svg+xml')).toBe(true);
     expect(decodeURIComponent(source)).toContain('<svg');

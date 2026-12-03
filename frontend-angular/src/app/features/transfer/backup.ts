@@ -62,7 +62,7 @@ export class Backup {
     try {
       file = JSON.parse(text) as Partial<BackupFile>;
     } catch {
-      throw new UserError('Il file non è un backup di ProPass.');
+      throw new UserError('Il file non è un backup di YouPass.');
     }
     if (
       file?.formato !== FORMAT ||
@@ -73,7 +73,7 @@ export class Backup {
       typeof file.dati?.iv !== 'string' ||
       typeof file.dati.ct !== 'string'
     ) {
-      throw new UserError('Il file non è un backup di ProPass, o viene da una versione diversa.');
+      throw new UserError('Il file non è un backup di YouPass, o viene da una versione diversa.');
     }
     return file as BackupFile;
   }

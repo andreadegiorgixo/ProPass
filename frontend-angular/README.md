@@ -1,6 +1,6 @@
-# ProPass – frontend
+# YouPass – frontend
 
-Interfaccia web di ProPass (Angular 22). Parla con il backend Spring Boot di
+Interfaccia web di YouPass (Angular 22). Parla con il backend Spring Boot di
 `../backend-springboot/pass` attraverso un proxy di sviluppo.
 
 ## Avvio

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 
 /**
- * Il simbolo di ProPass: quadrato pieno con una serratura ritagliata al centro.
+ * Il simbolo di YouPass: quadrato pieno con una serratura ritagliata al centro.
  * La serratura è un vero ritaglio (fill-rule evenodd): mostra il colore di ciò che sta dietro.
  * Prende `currentColor` e la dimensione dal contenitore (width/height del `pp-mark`).
  */

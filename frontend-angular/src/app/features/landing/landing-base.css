@@ -1,0 +1,102 @@
+:host {
+  display: block;
+}
+.wrap {
+  width: min(100% - 2 * var(--gutter), 74rem);
+  margin-inline: auto;
+}
+.section {
+  padding-block: clamp(4.5rem, 10vw, 9rem);
+  scroll-margin-top: 4.5rem;
+}
+.eyebrow {
+  color: var(--color-primary-text);
+  font-size: var(--text-14);
+  font-weight: var(--weight-title);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.title {
+  margin-block: var(--space-3) var(--space-5);
+  font-size: clamp(2.25rem, 1.4rem + 3.6vw, 4.25rem);
+  letter-spacing: var(--tracking-display);
+  line-height: var(--leading-display);
+  text-wrap: balance;
+}
+.lead {
+  max-width: 38rem;
+  color: var(--color-text-muted);
+  font-size: var(--text-18);
+}
+.mark {
+  padding-inline: 0.12em;
+  background: var(--color-accent);
+  border-radius: 0.18em;
+  color: var(--color-on-accent);
+  box-decoration-break: clone;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding-inline: var(--space-6);
+  border: 2px solid transparent;
+  border-radius: var(--radius-pill);
+  font: inherit;
+  font-weight: var(--weight-title);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform var(--motion-fast) var(--ease-out),
+    background-color var(--motion-fast);
+}
+.btn:hover {
+  transform: translateY(-2px);
+}
+.btn--primary {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+.btn--primary:hover {
+  background: var(--color-primary-hover);
+  color: var(--color-on-primary);
+}
+.btn--accent {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+.btn--accent:hover {
+  color: var(--color-on-accent);
+}
+.btn--ghost {
+  border-color: currentColor;
+  background: transparent;
+  color: inherit;
+}
+.btn--ghost:hover {
+  color: inherit;
+}
+.reveal {
+  opacity: 0;
+  transform: translateY(2.5rem);
+  transition:
+    opacity 700ms var(--ease-out),
+    transform 700ms var(--ease-out);
+  transition-delay: var(--delay, 0ms);
+}
+.reveal.is-in {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .btn:hover {
+    transform: none;
+  }
+}

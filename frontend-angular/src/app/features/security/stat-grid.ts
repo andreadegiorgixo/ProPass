@@ -7,7 +7,7 @@ import { Icon } from '../../shared/ui/icon';
 import { Analysis } from './audit';
 import { statCards } from './stats';
 
-/** I riquadri con i numeri del vault: cerchio colorato nei colori di ProPass, cifra grande, nome e dettaglio. */
+/** I riquadri con i numeri del vault: cerchio colorato nei colori di YouPass, cifra grande, nome e dettaglio. */
 @Component({
   selector: 'pp-stat-grid',
   imports: [NgTemplateOutlet, RouterLink, Icon],

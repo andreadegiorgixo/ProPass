@@ -54,7 +54,7 @@ export interface ImportRow {
   extra?: Extra;
 }
 
-// Nomi di colonna riconosciuti, in ordine di preferenza: ProPass, italiano e le esportazioni di
+// Nomi di colonna riconosciuti, in ordine di preferenza: YouPass, italiano e le esportazioni di
 // Chrome, Safari/Password di Apple, Firefox, Bitwarden, LastPass, 1Password e KeePass.
 const NAMES: Record<Column, string[]> = {
   nome: ['nome', 'nomepassword', 'name', 'title', 'titolo', 'servizio', 'account'],

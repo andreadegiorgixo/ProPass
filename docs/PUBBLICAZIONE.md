@@ -1,4 +1,4 @@
-# Pubblicare ProPass
+# Pubblicare YouPass
 
 Database su **Supabase** (PostgreSQL), applicazione su **Fly.io**: un solo container che serve
 sito e API sullo stesso indirizzo. Supabase non esegue applicazioni Java e non ospita siti
@@ -14,9 +14,10 @@ Le istruzioni qui sotto mettono il servizio in rete. Prima di invitare estranei:
       di posta; registro dei trattamenti compilato (art. 30 GDPR).
 - [ ] **Revisione di sicurezza indipendente**, soprattutto della cifratura nel browser. Finché
       manca, dillo agli utenti e tieni il servizio per poche persone.
-- [ ] **Nome e dominio**: `propass.app` è registrato da altri e ospita un prodotto che si
-      chiama anch'esso Propass. Cerca il nome su [TMview](https://www.tmdn.org/tmview/) prima
-      di spenderci dei soldi.
+- [ ] **Nome e dominio**: `youpass.app` risulta già in uso da altri (dicembre 2026). Scegli
+      un dominio libero e cerca il nome su [TMview](https://www.tmdn.org/tmview/) prima di
+      spenderci dei soldi. Nel codice restano `propass` gli identificatori interni (schema del
+      database, formato dei backup, cifratura): non vanno cambiati.
 - [ ] **Verifica in due passaggi** attiva su GitHub, Supabase, Fly.io, registrar del dominio
       e fornitore di posta: chi entra in uno di questi può compromettere il servizio.
 - [ ] Su GitHub, *Settings → Code security*: attiva *Private vulnerability reporting* (lo
@@ -46,7 +47,7 @@ Il dominio non è scritto nel codice: si imposta con `APP_URL` e `APP_EMAIL_MITT
 
 1. Crea un progetto nella regione **Central EU (Frankfurt)**. Salva la password di `postgres`
    nel tuo gestore di password: l'applicazione non la usa.
-2. **Disattiva la Data API** nelle impostazioni del progetto: ProPass non la usa. Le chiavi
+2. **Disattiva la Data API** nelle impostazioni del progetto: YouPass non la usa. Le chiavi
    `anon` e `service_role` non vanno messe da nessuna parte.
 3. In *Database → Settings* attiva **Enforce SSL**.
 4. Apri l'*SQL Editor*, incolla [`deploy/supabase-setup.sql`](../deploy/supabase-setup.sql)
@@ -125,7 +126,7 @@ HTTPS.
       solo: va impostato `SERVER_TOMCAT_REMOTEIP_INTERNALPROXIES` con un'espressione regolare
       che comprenda l'indirizzo del proxy. Questo punto non si può provare in locale.
 - [ ] Nell'SQL Editor, `select tablename from pg_tables where schemaname = 'public';` non
-      elenca tabelle di ProPass.
+      elenca tabelle di YouPass.
 - [ ] Recupero con la chiave, verifica in due passaggi, importazione ed esportazione.
 
 ## 9. Gestione
@@ -208,13 +209,13 @@ La nuova versione parte con un database vuoto. Le password salvate nella version
 2. La versione vecchia in una cartella a parte, con il tuo `.env`:
 
    ```bash
-   git worktree add ../ProPass-vecchio 8cb5c77
-   cp backend-springboot/pass/.env ../ProPass-vecchio/backend-springboot/pass/.env
+   git worktree add ../YouPass-vecchio 8cb5c77
+   cp backend-springboot/pass/.env ../YouPass-vecchio/backend-springboot/pass/.env
    ```
 
 3. Fermata la versione nuova (usa le stesse porte), avvia la vecchia: `./mvnw spring-boot:run`
-   in `../ProPass-vecchio/backend-springboot/pass`, `npm install && npm start` in
-   `../ProPass-vecchio/frontend-angular`.
+   in `../YouPass-vecchio/backend-springboot/pass`, `npm install && npm start` in
+   `../YouPass-vecchio/frontend-angular`.
 4. Accedi. Se si apre la pagina di conversione, completala (**non si annulla**) e salva la
    chiave di recupero.
 5. *Importa ed esporta → Backup cifrato*: scarica il file `.json`.
@@ -225,7 +226,7 @@ cestino, registro attività, foto del profilo, regole e preferenze, verifica in 
 (da riattivare).
 
 7. Verificato che c'è tutto, elimina la cartella (contiene una copia del `.env`) con
-   `git worktree remove --force ../ProPass-vecchio`, e conserva o cancella con cura il dump.
+   `git worktree remove --force ../YouPass-vecchio`, e conserva o cancella con cura il dump.
 
 ## Limiti di questa configurazione
 

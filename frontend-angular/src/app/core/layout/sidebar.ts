@@ -135,7 +135,7 @@ const GROUPS: readonly { title: string; items: readonly NavItem[] }[] = [
   `,
   template: `
     <div class="head">
-      <a class="home" routerLink="/vault" aria-label="ProPass, le tue password" (click)="close()">
+      <a class="home" routerLink="/vault" aria-label="YouPass, le tue password" (click)="close()">
         <pp-logo [inverse]="true" />
       </a>
       @if (drawer) {

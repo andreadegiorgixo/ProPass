@@ -17,7 +17,7 @@ public class AvvisiService {
     public void avvisa(Long accountId, String fatto) {
         accountRepository.findById(accountId).ifPresent(account -> postino.spedisci(account.getEmail(),
                 "Avviso di sicurezza: " + fatto, """
-                        Sul tuo account ProPass: %s.
+                        Sul tuo account YouPass: %s.
 
                         Se sei stato tu, non devi fare nulla. Altrimenti accedi subito, cambia la password
                         principale e chiudi le altre sessioni.

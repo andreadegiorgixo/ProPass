@@ -188,7 +188,7 @@ export class ImportSection {
       saveFile(
         this.document,
         await writeWorkbook([], { instructions: true }),
-        'propass-modello.xlsx',
+        'youpass-modello.xlsx',
       );
     } catch {
       this.error.set('Non è stato possibile preparare il modello.');
@@ -281,7 +281,7 @@ export class ImportSection {
     saveFile(
       this.document,
       new Blob([toCsv(report)], { type: 'text/csv;charset=utf-8' }),
-      `propass-righe-scartate-${today()}.csv`,
+      `youpass-righe-scartate-${today()}.csv`,
     );
   }
 

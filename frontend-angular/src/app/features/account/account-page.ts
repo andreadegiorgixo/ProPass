@@ -144,7 +144,7 @@ const PROFILE_MESSAGES = {
         <section class="pp-card setting" aria-labelledby="password-title">
           <div class="intro">
             <h2 id="password-title" class="section-title">Password principale</h2>
-            <p class="text">Quella che apre ProPass. Non la conosce nessuno, nemmeno il server.</p>
+            <p class="text">Quella che apre YouPass. Non la conosce nessuno, nemmeno il server.</p>
           </div>
           <pp-change-password class="form" (changed)="sessions.reload()" />
         </section>

@@ -12,7 +12,7 @@ import { LegalLayout } from './legal-layout';
     <pp-legal-layout title="Termini di servizio">
       <h2>Il servizio</h2>
       <p>
-        ProPass conserva le tue password cifrate. È gestito da
+        YouPass conserva le tue password cifrate. È gestito da
         <strong>{{ info()?.titolare || 'il gestore di questo servizio' }}</strong
         >. Creando un account accetti questi termini. Serve avere almeno 14 anni.
       </p>

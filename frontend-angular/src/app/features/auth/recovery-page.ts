@@ -47,7 +47,7 @@ import { RecoveryKey } from './recovery-key';
         class="form"
         [key]="key"
         [email]="verify.controls.email.value.trim()"
-        action="Entra in ProPass"
+        action="Entra in YouPass"
         (confirmed)="enter()"
       />
     } @else if (context()) {

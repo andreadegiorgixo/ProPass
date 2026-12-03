@@ -1,4 +1,4 @@
-# ProPass – database locale
+# YouPass – database locale
 
 PostgreSQL 17 in Docker, per lo sviluppo. In produzione il database è su Supabase
 (vedi [docs/PUBBLICAZIONE.md](../../../docs/PUBBLICAZIONE.md)).

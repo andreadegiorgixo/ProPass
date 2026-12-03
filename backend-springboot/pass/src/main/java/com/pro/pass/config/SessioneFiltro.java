@@ -55,7 +55,7 @@ public class SessioneFiltro extends OncePerRequestFilter {
             response.setStatus(HttpStatus.LOCKED.value());
             response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
             response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-            response.getWriter().write("{\"status\":423,\"detail\":\"ProPass è bloccato\"}");
+            response.getWriter().write("{\"status\":423,\"detail\":\"YouPass è bloccato\"}");
             return;
         }
         chain.doFilter(request, response);

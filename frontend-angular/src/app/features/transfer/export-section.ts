@@ -250,13 +250,13 @@ export class ExportSection {
         const file = await this.backup.create(items, backupPassword);
         this.save(
           new Blob([JSON.stringify(file)], { type: 'application/json' }),
-          `propass-backup-${today()}.json`,
+          `youpass-backup-${today()}.json`,
         );
         this.toast.success('Backup scaricato');
       } else {
         this.save(
           await writeWorkbook(exportTable(items).slice(1)),
-          `propass-password-${today()}.xlsx`,
+          `youpass-password-${today()}.xlsx`,
         );
         this.toast.success('File Excel scaricato');
       }
@@ -281,7 +281,7 @@ export class ExportSection {
     await this.run(async (items) => {
       this.save(
         new Blob([toCsv(exportTable(items))], { type: 'text/csv;charset=utf-8' }),
-        `propass-password-${today()}.csv`,
+        `youpass-password-${today()}.csv`,
       );
       this.understood.set(false);
       this.toast.success('File CSV scaricato');

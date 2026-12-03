@@ -112,7 +112,7 @@ interface Choice {
       <section class="pp-card" aria-labelledby="lock-title">
         <h2 id="lock-title" class="title">Blocco automatico</h2>
         <label class="field">
-          <span>Minuti di inattività prima di bloccare ProPass</span>
+          <span>Minuti di inattività prima di bloccare YouPass</span>
           <input
             #minutes
             class="pp-input"

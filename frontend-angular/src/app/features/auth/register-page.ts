@@ -82,7 +82,7 @@ const MESSAGES = {
         class="form"
         [key]="registration.recoveryKey"
         [email]="form.controls.email.value.trim()"
-        [action]="registration.needsEmailCheck ? 'Continua' : 'Entra in ProPass'"
+        [action]="registration.needsEmailCheck ? 'Continua' : 'Entra in YouPass'"
         (confirmed)="enter(registration)"
       />
     } @else if (info()?.registrazioniAperte === false) {

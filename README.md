@@ -1,4 +1,4 @@
-# ProPass
+# YouPass
 
 Gestore di password costruito come progetto di studio full stack: **Spring Boot** +
 **PostgreSQL** + **Angular**. Il vault si cifra e si decifra **solo nel browser**:
@@ -99,7 +99,7 @@ Pagina **Importa ed esporta** (dal vault o dal menu dell'account). I file si leg
 creano nel browser: al server arrivano solo voci già cifrate.
 
 **Importare.** File `.xlsx` o `.csv` (fino a 5 MB e 2000 righe) oppure un backup `.json` di
-ProPass. La prima riga contiene i nomi delle colonne: `Nome`, `Link`, `Username`,
+YouPass. La prima riga contiene i nomi delle colonne: `Nome`, `Link`, `Username`,
 `Password` e `Note`; sono riconosciute le intestazioni dei CSV di Chrome, Safari, Firefox,
 Bitwarden e LastPass, e le altre si abbinano a mano. Prima di salvare c'è un'anteprima: le
 voci già presenti si saltano; per quelle con stesso nome, link e username ma password o

@@ -48,7 +48,7 @@ public class VerificaEmailService {
     public void mandaVerifica(Account account) {
         String token = nuovoToken(account.getId(), TipoToken.VERIFICA, null);
         scrivi(account.getEmail(), "Conferma il tuo indirizzo email", """
-                Per attivare il tuo account ProPass apri questo link e inserisci la password principale:
+                Per attivare il tuo account YouPass apri questo link e inserisci la password principale:
 
                 %s/verifica#t=%s
 
@@ -61,7 +61,7 @@ public class VerificaEmailService {
     // la scopre solo chi legge quella casella.
     public void avvisaGiaRegistrato(String email) {
         scrivi(email, "Hai già un account", """
-                Qualcuno ha provato a creare un account ProPass con questo indirizzo, che ne ha già uno.
+                Qualcuno ha provato a creare un account YouPass con questo indirizzo, che ne ha già uno.
 
                 Se sei stato tu, accedi da %s/login (se non ricordi la password usa la chiave di recupero).
                 Altrimenti non devi fare nulla.
@@ -103,7 +103,7 @@ public class VerificaEmailService {
         } else {
             String token = nuovoToken(accountId, TipoToken.CAMBIO_EMAIL, nuovaEmail);
             scrivi(nuovaEmail, "Conferma il nuovo indirizzo email", """
-                    Per usare questo indirizzo con ProPass, accedi al tuo account e apri questo link:
+                    Per usare questo indirizzo con YouPass, accedi al tuo account e apri questo link:
 
                     %s/conferma-email#t=%s
 
@@ -111,7 +111,7 @@ public class VerificaEmailService {
                     """.formatted(app.url(), token));
         }
         postino.spedisci(account.getEmail(), "Richiesto il cambio di email", """
-                Dal tuo account ProPass è stato chiesto di cambiare l'indirizzo email.
+                Dal tuo account YouPass è stato chiesto di cambiare l'indirizzo email.
 
                 Se non sei stato tu, accedi subito, cambia la password principale e chiudi le altre sessioni.
                 """);
@@ -140,7 +140,7 @@ public class VerificaEmailService {
         account.setEmailVerificata(true);
         tokenRepository.cancella(accountId, TipoToken.CAMBIO_EMAIL);
         postino.spedisci(vecchia, "L'email del tuo account è cambiata", """
-                L'indirizzo email del tuo account ProPass è stato cambiato: da ora si accede con quello nuovo.
+                L'indirizzo email del tuo account YouPass è stato cambiato: da ora si accede con quello nuovo.
 
                 Se non sei stato tu, usa la chiave di recupero con il nuovo indirizzo o contatta il gestore.
                 """);
@@ -180,7 +180,7 @@ public class VerificaEmailService {
                 .orElse(null);
     }
 
-    // Nessuno può usare ProPass per tempestare di messaggi una casella.
+    // Nessuno può usare YouPass per tempestare di messaggi una casella.
     private void scrivi(String destinatario, String oggetto, String testo) {
         if (freno.consenti(Freno.Tipo.EMAIL_DESTINATARIO, destinatario)) {
             postino.spedisci(destinatario, oggetto, testo);

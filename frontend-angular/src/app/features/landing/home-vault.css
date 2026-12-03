@@ -1,0 +1,238 @@
+:host {
+  position: relative;
+  display: block;
+  perspective: 80rem;
+  animation: up 900ms 520ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+.window {
+  display: grid;
+  grid-template-columns: 12rem minmax(0, 1fr);
+  overflow: hidden;
+  border-radius: 1.75rem;
+  background: #fff;
+  color: #000;
+  text-align: left;
+  box-shadow: 0 30px 70px rgb(20 8 40 / 0.35);
+  transform: rotateX(calc(var(--tilt) * 16deg)) scale(calc(1 - var(--tilt) * 0.05));
+  transform-origin: 50% 0;
+}
+.side {
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+  padding: 1.5rem 1rem;
+  background: #2a0c5e;
+  color: rgb(255 255 255 / 0.78);
+}
+.side b {
+  margin: 0 0.75rem 1rem;
+  color: #fff;
+  font-size: 1.25rem;
+}
+.side span {
+  padding: 0.6rem 0.75rem;
+  border-radius: 12px;
+}
+.side .on {
+  background: #fff;
+  color: #3b1380;
+  font-weight: 600;
+}
+.main {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  min-width: 0;
+  min-height: 27rem;
+  padding: 1.75rem;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+.head p {
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+.head small,
+.who small {
+  color: #5f5f5f;
+}
+input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 3.25rem;
+  padding-inline: 1.25rem;
+  border: 1px solid #8b8b8b;
+  border-radius: 20px;
+  background: #fff;
+  color: #000;
+  font: inherit;
+}
+input:focus-visible,
+button:focus-visible {
+  outline: 3px solid #3b1380;
+  outline-offset: 2px;
+}
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1.2fr) minmax(0, 1.3fr) 5.5rem auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 0.5rem;
+  border-bottom: 1px solid #e7e2ef;
+  animation: row 500ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+li:hover {
+  background: #f5f0fd;
+}
+i {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 14px;
+  background: #3b1380;
+  color: #fff;
+  font-style: normal;
+  font-weight: 700;
+}
+li:nth-child(even) i {
+  border-radius: 50%;
+  background: #7a4fc7;
+}
+.who {
+  display: grid;
+  min-width: 0;
+}
+.who *,
+code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+code {
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+}
+em {
+  justify-self: start;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  background: #e6dcf8;
+  color: #2a0c5e;
+  font-size: 0.8rem;
+  font-style: normal;
+  font-weight: 600;
+}
+em.weak {
+  background: #fdeceb;
+  color: #b3261e;
+}
+button {
+  min-width: 6.25rem;
+  height: 2.5rem;
+  border: 2px solid #3b1380;
+  border-radius: 999px;
+  background: #fff;
+  color: #3b1380;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+button[aria-pressed='true'] {
+  background: #3b1380;
+  color: #fff;
+}
+.none {
+  display: block;
+  color: #5f5f5f;
+}
+.chip {
+  position: absolute;
+  padding: 0.85rem 1.25rem;
+  border-radius: 999px;
+  background: #e4f45e;
+  color: #2a0c5e;
+  font-weight: 600;
+  box-shadow: 0 8px 32px rgb(30 10 70 / 0.25);
+  animation: float 5s ease-in-out infinite alternate;
+}
+.chip--left {
+  left: -2.5rem;
+  bottom: 3rem;
+}
+.chip--right {
+  right: -2rem;
+  top: -1.25rem;
+  background: #fff;
+  animation-delay: -2.5s;
+}
+@keyframes up {
+  from {
+    opacity: 0;
+    transform: translateY(5rem);
+  }
+}
+@keyframes row {
+  from {
+    opacity: 0;
+    transform: translateX(-1rem);
+  }
+}
+@keyframes float {
+  to {
+    translate: 0 -0.9rem;
+  }
+}
+@media (max-width: 79.99rem) {
+  .chip {
+    display: none;
+  }
+}
+@media (max-width: 55.99rem) {
+  .window {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .side {
+    display: none;
+  }
+  .main {
+    padding: 1.25rem;
+  }
+  li {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0.75rem;
+  }
+  code {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  em {
+    display: none;
+  }
+  button {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    min-width: 5.5rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :host,
+  li,
+  .chip {
+    animation: none;
+  }
+  .window {
+    transform: none;
+  }
+}

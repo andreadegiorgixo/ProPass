@@ -1,0 +1,222 @@
+.hero {
+  padding-block: clamp(3rem, 7vh, 5.5rem) 15rem;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  text-align: center;
+}
+.pill {
+  display: inline-block;
+  margin-bottom: var(--space-6);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid rgb(255 255 255 / 0.35);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-14);
+  font-weight: var(--weight-medium);
+  animation: rise 700ms var(--ease-out) both;
+}
+h1 {
+  font-size: clamp(2.5rem, 0.8rem + 6.4vw, 5.75rem);
+  letter-spacing: var(--tracking-display);
+  line-height: var(--leading-display);
+}
+.line {
+  display: block;
+  animation: rise 800ms 80ms var(--ease-out) both;
+}
+.line + .line {
+  animation-delay: 200ms;
+  margin-top: 0.12em;
+}
+.swipe {
+  position: relative;
+  z-index: 0;
+  display: inline-block;
+  padding-inline: 0.15em;
+  color: var(--color-on-accent);
+}
+.swipe::before {
+  content: '';
+  position: absolute;
+  inset: 0.02em 0 -0.06em;
+  z-index: -1;
+  background: var(--color-accent);
+  border-radius: 0.16em;
+  transform-origin: left;
+  animation: swipe 700ms 620ms var(--ease-out) both;
+}
+.sub {
+  max-width: 34rem;
+  margin: var(--space-6) auto var(--space-8);
+  color: var(--color-on-primary-muted);
+  font-size: var(--text-18);
+  animation: rise 800ms 340ms var(--ease-out) both;
+}
+.cta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-4);
+  animation: rise 800ms 440ms var(--ease-out) both;
+}
+.stage {
+  position: relative;
+  max-width: 62rem;
+  margin-top: -11rem;
+}
+.everything {
+  overflow: hidden;
+  text-align: center;
+}
+.everything .lead {
+  margin-inline: auto;
+}
+.belt {
+  margin-top: var(--space-12);
+}
+.track {
+  display: flex;
+  gap: var(--space-5);
+  width: max-content;
+  padding-block: var(--space-6);
+  animation: belt 48s linear infinite;
+}
+.belt:hover .track {
+  animation-play-state: paused;
+}
+.card {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  width: 15rem;
+  padding: var(--space-6);
+  border: 1px solid #e7e2ef;
+  border-radius: var(--radius-panel);
+  background: #fff;
+  color: #000;
+  text-align: left;
+  rotate: -2deg;
+}
+.card:nth-child(even) {
+  rotate: 2deg;
+  translate: 0 1rem;
+}
+.card--1 {
+  background: var(--color-accent);
+  border-color: transparent;
+  color: var(--color-on-accent);
+}
+.card--2 {
+  background: #e6dcf8;
+  border-color: transparent;
+  color: #2a0c5e;
+}
+.card--3 {
+  background: #3b1380;
+  border-color: transparent;
+  color: #fff;
+}
+.card b {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  margin-bottom: var(--space-3);
+  border-radius: var(--radius-field);
+  background: #3b1380;
+  color: #fff;
+  font-size: var(--text-24);
+}
+.card--1 b {
+  border-radius: 50%;
+}
+.card--3 b {
+  background: #fff;
+  color: #3b1380;
+  border-radius: 50% 14px;
+}
+.card small {
+  opacity: 0.75;
+}
+.card code {
+  font-family: var(--font-mono);
+  letter-spacing: 0.08em;
+}
+.doors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-5);
+}
+.door {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  min-height: 17rem;
+  padding: var(--space-8);
+  border-radius: var(--radius-panel);
+  background: var(--color-primary-soft);
+  color: var(--color-text);
+  text-decoration: none;
+}
+.door.is-in:hover {
+  transform: translateY(-8px);
+  transition-delay: 0ms;
+}
+.door small {
+  font-size: var(--text-14);
+  font-weight: var(--weight-title);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.door h3 {
+  font-size: var(--text-32);
+  line-height: var(--leading-title);
+}
+.door span {
+  align-self: end;
+  justify-self: end;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  margin-top: auto;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  font-size: var(--text-24);
+}
+.door--0 {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+.door--1 {
+  background: #3b1380;
+  color: #fff;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+}
+@keyframes swipe {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes belt {
+  to {
+    translate: calc(-50% - var(--space-5) / 2) 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pill,
+  .line,
+  .sub,
+  .cta,
+  .swipe::before,
+  .track {
+    animation: none;
+  }
+  .door.is-in:hover {
+    transform: none;
+  }
+}

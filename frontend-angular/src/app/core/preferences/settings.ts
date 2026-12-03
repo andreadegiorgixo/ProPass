@@ -20,7 +20,7 @@ export interface Settings {
   /** Cifre e simboli con un colore diverso nelle password mostrate. */
   colorize: boolean;
   clipboardSeconds: number;
-  /** Minuti senza toccare nulla prima che ProPass si blocchi. */
+  /** Minuti senza toccare nulla prima che YouPass si blocchi. */
   autoLockMinutes: number;
 }
 

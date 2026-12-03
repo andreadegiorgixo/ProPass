@@ -42,7 +42,7 @@ import { PasswordInput } from '../../shared/ui/password-input';
     }
   `,
   template: `
-    <h1 class="title">ProPass è bloccato</h1>
+    <h1 class="title">YouPass è bloccato</h1>
 
     @if (session.account(); as account) {
       <div class="who">

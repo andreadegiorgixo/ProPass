@@ -138,7 +138,7 @@ import { ShellCommands } from './shell-commands';
       <button ppIconButton class="menu" type="button" label="Apri il menu" (click)="menu.emit()">
         <pp-icon name="menu" [size]="24" />
       </button>
-      <a class="home" routerLink="/vault" aria-label="ProPass, le tue password">
+      <a class="home" routerLink="/vault" aria-label="YouPass, le tue password">
         <pp-mark />
       </a>
 

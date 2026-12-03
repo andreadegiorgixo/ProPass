@@ -3,7 +3,39 @@ import { Routes } from '@angular/router';
 import { authGuard, conversionGuard, guestGuard, lockGuard } from './core/guards/session.guards';
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'vault' },
+  {
+    // Sito di presentazione di YouPass, aperto a chiunque: la home e una pagina per voce del menu.
+    path: '',
+    loadComponent: () => import('./features/landing/landing-layout').then((m) => m.LandingLayout),
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        title: 'Tutte le tue password, in un posto solo',
+        loadComponent: () => import('./features/landing/home-page').then((m) => m.HomePage),
+      },
+      {
+        path: 'chi-siamo',
+        title: 'Chi siamo',
+        loadComponent: () => import('./features/landing/about-page').then((m) => m.AboutPage),
+      },
+      {
+        path: 'come-funziona',
+        title: 'Come funziona',
+        loadComponent: () => import('./features/landing/how-page').then((m) => m.HowPage),
+      },
+      {
+        path: 'protezione',
+        title: 'Sicurezza',
+        loadComponent: () => import('./features/landing/trust-page').then((m) => m.TrustPage),
+      },
+      {
+        path: 'faq',
+        title: 'Domande frequenti',
+        loadComponent: () => import('./features/landing/faq-page').then((m) => m.FaqPage),
+      },
+    ],
+  },
   // Informativa e termini: leggibili da chiunque, con o senza account.
   {
     path: 'privacy',

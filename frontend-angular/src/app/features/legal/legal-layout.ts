@@ -12,7 +12,7 @@ import { Logo } from '../../shared/ui/logo';
   styleUrl: './legal-layout.css',
   template: `
     <header class="bar">
-      <a routerLink="/login" aria-label="ProPass, vai all'accesso"><pp-logo [inverse]="true" /></a>
+      <a routerLink="/" aria-label="YouPass, vai alla pagina iniziale"><pp-logo [inverse]="true" /></a>
     </header>
     <main id="main" tabindex="-1">
       <h1 class="title">{{ title() }}</h1>

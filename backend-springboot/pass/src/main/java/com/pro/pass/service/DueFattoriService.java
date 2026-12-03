@@ -66,7 +66,7 @@ public class DueFattoriService {
         account.setTotpSegreto(cifraturaService.cifra(segreto));
         String etichetta = URLEncoder.encode(account.getEmail(), StandardCharsets.UTF_8).replace("+", "%20");
         return new PreparazioneTotpDTO(segreto,
-                "otpauth://totp/ProPass:" + etichetta + "?secret=" + segreto + "&issuer=ProPass");
+                "otpauth://totp/YouPass:" + etichetta + "?secret=" + segreto + "&issuer=YouPass");
     }
 
     public CodiciRiservaDTO conferma(Long accountId, String codice) {

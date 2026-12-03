@@ -4,7 +4,7 @@ import { Bytes } from './bytes';
 import { Sealed, importAesKey, openJson, sealJson } from './crypto';
 
 /**
- * La chiave del vault mentre ProPass è aperto: solo in memoria e non estraibile. Si butta al
+ * La chiave del vault mentre YouPass è aperto: solo in memoria e non estraibile. Si butta al
  * blocco e all'uscita; ricaricando la pagina sparisce da sé.
  */
 @Injectable({ providedIn: 'root' })

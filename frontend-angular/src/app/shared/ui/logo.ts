@@ -40,7 +40,7 @@ import { Mark } from './mark';
   `,
   template: `
     <pp-mark />
-    <span class="name">ProPass</span>
+    <span class="name">YouPass</span>
   `,
 })
 export class Logo {
