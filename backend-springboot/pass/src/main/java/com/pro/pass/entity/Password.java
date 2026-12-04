@@ -36,7 +36,7 @@ public class Password {
     private String uid;
 
     // Il contenuto della voce, cifrato nel browser ("iv.ct").
-    @Column (name = "dati", columnDefinition = "text")
+    @Column (name = "dati", columnDefinition = "MEDIUMTEXT")
     private String dati;
 
     @Column (name = "creazionePassword", nullable = false)

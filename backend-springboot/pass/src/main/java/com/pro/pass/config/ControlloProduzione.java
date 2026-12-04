@@ -31,8 +31,8 @@ public class ControlloProduzione {
         if (app.url().endsWith("/")) {
             problemi.add("APP_URL va scritto senza la barra finale");
         }
-        if (!database.contains("sslmode=")) {
-            problemi.add("DATABASE_URL deve indicare sslmode (per Supabase: sslmode=require o verify-full)");
+        if (!database.matches(".*[?&]sslMode=(REQUIRED|VERIFY_CA|VERIFY_IDENTITY)(&.*)?")) {
+            problemi.add("DB_URL deve cifrare la connessione: sslMode=REQUIRED, VERIFY_CA o VERIFY_IDENTITY");
         }
         if (smtp.isBlank()) {
             problemi.add("manca SMTP_HOST");

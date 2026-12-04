@@ -119,7 +119,7 @@ class VerificaEmailApiTests {
 
 		verificaEmailService.pulisci();
 		assertThat(accountRepository.existsByEmail(email)).isTrue();
-		jdbc.update("update token_email set scade_il = now() - interval '1 minute'");
+		jdbc.update("update token_email set scade_il = date_sub(utc_timestamp(6), interval 1 day)");
 		verificaEmailService.pulisci();
 		assertThat(accountRepository.existsByEmail(email)).isFalse();
 	}

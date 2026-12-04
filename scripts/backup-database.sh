@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
-# Copia cifrata del database di produzione sul tuo computer, in più dei backup di Supabase.
-# Serve Docker (per pg_dump) e openssl. Chiede le password: non vanno nella riga di comando.
+# Copia cifrata del database di produzione sul tuo computer, in più dei backup del fornitore.
+# Serve Docker (per mysqldump) e openssl. Chiede le password: non vanno nella riga di comando.
 #
-#   PGHOST=... PGUSER=propass_app.<rif> ./scripts/backup-database.sh [cartella]
+#   DB_HOST=... DB_USER=propass_app ./scripts/backup-database.sh [cartella]
 set -euo pipefail
 
-: "${PGHOST:?imposta PGHOST (host del session pooler)}"
-: "${PGUSER:?imposta PGUSER (propass_app.<riferimento del progetto>)}"
-PGPORT="${PGPORT:-5432}"
-PGDATABASE="${PGDATABASE:-postgres}"
-PGSSLMODE="${PGSSLMODE:-require}"
+: "${DB_HOST:?imposta DB_HOST (host del database)}"
+: "${DB_USER:?imposta DB_USER (per esempio propass_app)}"
+DB_PORT="${DB_PORT:-3306}"
+DB_NAME="${DB_NAME:-propass}"
+DB_SSL_MODE="${DB_SSL_MODE:-REQUIRED}"
 cartella="${1:-$HOME/propass-backup}"
 
-if [ -z "${PGPASSWORD:-}" ]; then
-  read -rsp "Password del database: " PGPASSWORD
+if [ -z "${MYSQL_PWD:-}" ]; then
+  read -rsp "Password del database: " MYSQL_PWD
   echo
 fi
 read -rsp "Password con cui cifrare la copia (conservala): " BACKUP_PASSWORD
@@ -24,14 +24,15 @@ echo
 
 umask 077
 mkdir -p "$cartella"
-file="$cartella/propass-$(date +%Y-%m-%d-%H%M%S).dump.enc"
-export PGHOST PGPORT PGUSER PGDATABASE PGSSLMODE PGPASSWORD BACKUP_PASSWORD
+file="$cartella/propass-$(date +%Y-%m-%d-%H%M%S).sql.enc"
+export MYSQL_PWD BACKUP_PASSWORD
 
 # In caso di errore non deve restare un file a metà che sembra una copia buona.
 trap 'rm -f "$file"' ERR
-docker run --rm -e PGHOST -e PGPORT -e PGUSER -e PGDATABASE -e PGSSLMODE -e PGPASSWORD \
-  postgres:17-alpine pg_dump --format=custom --schema=propass --no-owner \
+docker run --rm -e MYSQL_PWD mysql:8.4 mysqldump \
+  --host="$DB_HOST" --port="$DB_PORT" --user="$DB_USER" --ssl-mode="$DB_SSL_MODE" \
+  --single-transaction --no-tablespaces --set-gtid-purged=OFF "$DB_NAME" \
   | openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass env:BACKUP_PASSWORD -out "$file"
 
 echo "Copia creata: $file"
-echo "Per leggerla: openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in FILE -out propass.dump"
+echo "Per leggerla: openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in FILE -out propass.sql"

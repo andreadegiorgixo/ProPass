@@ -41,4 +41,4 @@ Dopo il porting, tolto su richiesta (2026-12-03) il collegamento a Google Fogli:
 
 ## Dopo il porting
 
-Il 2026-12-03 il progetto è stato preparato per la pubblicazione (ramo `feature/produzione`): da MySQL a PostgreSQL con uno schema nuovo (`V1`), API sotto `/api`. Le indicazioni sopra su MySQL e sulle migrazioni V3–V7 valgono per la versione fino al commit `8cb5c77`. Vedi [docs/PUBBLICAZIONE.md](docs/PUBBLICAZIONE.md).
+Il 2026-12-03 il progetto è stato preparato per la pubblicazione (ramo `feature/produzione`): il database resta MySQL, con la migrazione `V8` in aggiunta alle precedenti, e le API passano sotto `/api`. Vedi [docs/PUBBLICAZIONE.md](docs/PUBBLICAZIONE.md).

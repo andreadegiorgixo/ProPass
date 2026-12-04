@@ -1,13 +1,13 @@
 # YouPass
 
 Gestore di password costruito come progetto di studio full stack: **Spring Boot** +
-**PostgreSQL** + **Angular**. Il vault si cifra e si decifra **solo nel browser**:
+**MySQL** + **Angular**. Il vault si cifra e si decifra **solo nel browser**:
 il server conserva blocchi che non sa leggere.
 
 > **Progetto didattico.** La cifratura non è stata sottoposta a revisione indipendente:
 > prima di affidargli password vere, tienine una copia altrove.
 
-Per metterlo in rete: [**guida alla pubblicazione**](docs/PUBBLICAZIONE.md) (Supabase + Fly.io).
+Per metterlo in rete: [**guida alla pubblicazione**](docs/PUBBLICAZIONE.md) (Fly.io + MySQL gestito).
 
 ## Cosa fa
 
@@ -31,16 +31,16 @@ Per metterlo in rete: [**guida alla pubblicazione**](docs/PUBBLICAZIONE.md) (Sup
 | Backend | Java 21, Spring Boot 4.2, Spring Security, Spring Data JPA, MapStruct, Lombok |
 | Cifratura nel browser | Web Crypto (AES-256-GCM, HKDF-SHA-256), Argon2id con `hash-wasm` |
 | Fogli di calcolo (nel browser) | `read-excel-file`, `write-excel-file`, lettore CSV interno |
-| Database | PostgreSQL 17 (in Docker in locale, Supabase in produzione), schema versionato con Flyway |
+| Database | MySQL 8.4 (in Docker in locale, gestito in produzione), schema versionato con Flyway |
 | Frontend | Angular 22 (standalone, zoneless), TypeScript, Vitest |
-| Test backend | Testcontainers (PostgreSQL) |
+| Test backend | Testcontainers (MySQL) |
 | Pubblicazione | Un'immagine Docker con frontend e backend, Fly.io, GitHub Actions per i controlli |
 
 ## Struttura del repository
 
 ```
 backend-springboot/pass/   API REST (Maven wrapper incluso)
-  docker/                  PostgreSQL (e posta finta) in Docker per lo sviluppo
+  docker/                  MySQL (e posta finta) in Docker per lo sviluppo
 frontend-angular/          interfaccia web
 deploy/                    script del database e modello delle impostazioni di produzione
 docs/PUBBLICAZIONE.md      guida alla pubblicazione e alla gestione
@@ -58,7 +58,7 @@ Servono Docker, Java 21 e Node.js (versione LTS recente).
 
 ```bash
 cd backend-springboot/pass/docker
-cp .env.example .env          # scegli POSTGRES_PASSWORD
+cp .env.example .env          # scegli utente e password
 docker compose up -d          # attendi lo stato "healthy"
 ```
 
@@ -69,7 +69,7 @@ anche per la posta finta con cui provare la verifica dell'email.
 
 ```bash
 cd backend-springboot/pass
-cp .env.example .env          # DATABASE_*: gli stessi di docker/.env,
+cp .env.example .env          # DB_USERNAME e DB_PASSWORD: MYSQL_USER e MYSQL_PASSWORD di docker/.env,
                               # APP_ENCRYPTION_KEY = openssl rand -base64 32
 ./mvnw spring-boot:run
 ```

@@ -15,7 +15,7 @@ public class Avatar {
     @Column (name = "accountId")
     private Long accountId;
 
-    @Column (name = "immagine", nullable = false, columnDefinition = "bytea")
+    @Column (name = "immagine", nullable = false, columnDefinition = "mediumblob")
     private byte[] immagine;
 
     // ----------------------- COSTRUTTORI -----------------------

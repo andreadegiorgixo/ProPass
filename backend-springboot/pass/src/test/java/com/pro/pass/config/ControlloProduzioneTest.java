@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 
 class ControlloProduzioneTest {
 
-	private static final String DATABASE = "jdbc:postgresql://db.example:5432/postgres?sslmode=require";
+	private static final String DATABASE = "jdbc:mysql://db.example:3306/propass?sslMode=VERIFY_IDENTITY";
 
 	private static ImpostazioniApp impostazioni(String url, boolean verifica, String titolare) {
 		return new ImpostazioniApp(url, new ImpostazioniApp.Email(verifica, "propass@example.com"), true,
@@ -25,6 +25,6 @@ class ControlloProduzioneTest {
 	@Test
 	void ciòCheMancaOENonSicuroFermaLAvvio() {
 		assertThat(ControlloProduzione.problemi(impostazioni("http://propass.example/", false, ""),
-				"jdbc:postgresql://db.example:5432/postgres", "")).hasSize(6);
+				"jdbc:mysql://db.example:3306/propass", "")).hasSize(6);
 	}
 }

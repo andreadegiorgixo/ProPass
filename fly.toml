@@ -1,6 +1,6 @@
 # Pubblicazione su Fly.io. Guida: docs/PUBBLICAZIONE.md
 app = "propass-cambiami"        # il nome dell'app su Fly.io: deve essere unico
-primary_region = "fra"          # Francoforte, accanto al database
+primary_region = "fra"          # Francoforte, vicino al database
 
 [build]
   dockerfile = "Dockerfile"

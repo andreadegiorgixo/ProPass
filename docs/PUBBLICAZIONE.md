@@ -1,8 +1,7 @@
 # Pubblicare YouPass
 
-Database su **Supabase** (PostgreSQL), applicazione su **Fly.io**: un solo container che serve
-sito e API sullo stesso indirizzo. Supabase non esegue applicazioni Java e non ospita siti
-statici, per questo servono due fornitori.
+Database **MySQL 8.4** gestito, applicazione su **Fly.io**: un solo container che serve sito e
+API sullo stesso indirizzo.
 
 ## 0. Prima di aprire al pubblico
 
@@ -10,15 +9,15 @@ Le istruzioni qui sotto mettono il servizio in rete. Prima di invitare estranei:
 
 - [ ] **Privacy e termini**: quelli in `/privacy` e `/termini` sono bozze, non un parere
       legale. Falli rivedere da chi se ne intende.
-- [ ] **Accordi sul trattamento dei dati** (DPA) accettati con Supabase, Fly.io e il fornitore
-      di posta; registro dei trattamenti compilato (art. 30 GDPR).
+- [ ] **Accordi sul trattamento dei dati** (DPA) accettati con il fornitore del database, Fly.io e
+      quello di posta, da nominare nell'informativa; registro dei trattamenti compilato (art. 30 GDPR).
 - [ ] **Revisione di sicurezza indipendente**, soprattutto della cifratura nel browser. Finché
       manca, dillo agli utenti e tieni il servizio per poche persone.
 - [ ] **Nome e dominio**: `youpass.app` risulta già in uso da altri (dicembre 2026). Scegli
       un dominio libero e cerca il nome su [TMview](https://www.tmdn.org/tmview/) prima di
       spenderci dei soldi. Nel codice restano `propass` gli identificatori interni (schema del
       database, formato dei backup, cifratura): non vanno cambiati.
-- [ ] **Verifica in due passaggi** attiva su GitHub, Supabase, Fly.io, registrar del dominio
+- [ ] **Verifica in due passaggi** attiva su GitHub, fornitore del database, Fly.io, registrar del dominio
       e fornitore di posta: chi entra in uno di questi può compromettere il servizio.
 - [ ] Su GitHub, *Settings → Code security*: attiva *Private vulnerability reporting* (lo
       cita [`SECURITY.md`](../SECURITY.md)), *Secret scanning* e *Push protection*.
@@ -27,13 +26,13 @@ Le istruzioni qui sotto mettono il servizio in rete. Prima di invitare estranei:
 
 | Cosa | A che serve | Costo indicativo (dicembre 2026, da ricontrollare) |
 |---|---|---|
-| Supabase, piano Pro | database con backup giornalieri | 25 $/mese |
+| MySQL 8.4 gestito | database con backup giornalieri | dipende dal fornitore |
 | Fly.io, 1 macchina da 1 GB | applicazione | circa 6–7 $/mese |
 | Un dominio tuo | indirizzo del sito e mittente delle email | 10–20 €/anno |
 | Fornitore SMTP | email di verifica e avvisi | spesso gratis a bassi volumi |
 
-Il piano gratuito di Supabase va bene per provare, non per il pubblico: il progetto viene messo
-in pausa dopo una settimana senza attività e non ha i backup giornalieri.
+I piani gratuiti di solito vanno bene per provare, non per il pubblico: controlla backup, pause
+per inattività e limiti di connessioni.
 
 Sul tuo computer: Docker, [`flyctl`](https://fly.io/docs/flyctl/install/) e `openssl`.
 
@@ -43,22 +42,19 @@ Per provare basta l'indirizzo gratuito `https://<nome-app>.fly.dev`. Per le emai
 dominio che controlli: senza, i messaggi finiscono nella posta indesiderata o non partono.
 Il dominio non è scritto nel codice: si imposta con `APP_URL` e `APP_EMAIL_MITTENTE`.
 
-## 3. Database su Supabase
+## 3. Database MySQL
 
-1. Crea un progetto nella regione **Central EU (Frankfurt)**. Salva la password di `postgres`
-   nel tuo gestore di password: l'applicazione non la usa.
-2. **Disattiva la Data API** nelle impostazioni del progetto: YouPass non la usa. Le chiavi
-   `anon` e `service_role` non vanno messe da nessuna parte.
-3. In *Database → Settings* attiva **Enforce SSL**.
-4. Apri l'*SQL Editor*, incolla [`deploy/supabase-setup.sql`](../deploy/supabase-setup.sql)
-   sostituendo la password segnaposto (generala con `openssl rand -hex 24`) ed eseguilo. Non
-   salvare la query con la password dentro. Crea l'utente `propass_app`, che possiede solo lo
-   schema `propass`.
-5. Scarica il certificato del database (*Database → Settings → SSL Configuration*) e salvalo
-   come `deploy/certs/supabase.crt`. È pubblico.
-6. Da *Connect → Session pooler* annota l'**host** (porta 5432). Il nome utente da usare è
-   `propass_app.<riferimento del progetto>`. Non usare la connessione diretta (è solo IPv6) né
-   il *transaction pooler* (porta 6543).
+Il fornitore lo scegli tu. Deve offrire: **MySQL 8.4**, una regione nell'**Unione Europea**
+(vicina a Francoforte), connessioni **TLS** e **backup giornalieri**.
+
+1. Crea il database. La password dell'amministratore va nel tuo gestore di password:
+   l'applicazione non la usa.
+2. Esegui [`deploy/mysql-setup.sql`](../deploy/mysql-setup.sql) sostituendo la password
+   segnaposto (generala con `openssl rand -hex 24`). Crea l'utente `propass_app`, che vede solo
+   il database `propass`.
+3. Se il fornitore permette di limitare gli indirizzi che possono collegarsi, fallo.
+4. Componi `DB_URL` come in [`deploy/env.produzione.example`](../deploy/env.produzione.example);
+   per un'autorità di certificazione propria vedi [`deploy/certs`](../deploy/certs/README.md).
 
 Le tabelle le crea l'applicazione al primo avvio (Flyway).
 
@@ -125,30 +121,28 @@ HTTPS.
       un indirizzo interno o di Fly, i limiti per indirizzo contano tutti i visitatori come uno
       solo: va impostato `SERVER_TOMCAT_REMOTEIP_INTERNALPROXIES` con un'espressione regolare
       che comprenda l'indirizzo del proxy. Questo punto non si può provare in locale.
-- [ ] Nell'SQL Editor, `select tablename from pg_tables where schemaname = 'public';` non
-      elenca tabelle di YouPass.
+- [ ] Con l'utente `propass_app`, `show databases;` non mostra altri database tuoi.
 - [ ] Recupero con la chiave, verifica in due passaggi, importazione ed esportazione.
 
 ## 9. Gestione
 
 ### Backup
 
-Supabase Pro conserva una copia al giorno per 7 giorni. Tienine anche una tua, cifrata:
+Oltre a quelli del fornitore, tieni una tua copia cifrata:
 
 ```bash
-PGHOST=<host del session pooler> PGUSER=propass_app.<riferimento> ./scripts/backup-database.sh
+DB_HOST=<host del database> DB_USER=propass_app ./scripts/backup-database.sh
 ```
 
 **Prova il ripristino** almeno una volta: una copia mai riletta non è una copia.
 
 ```bash
-openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in <file>.dump.enc -out propass.dump
-docker run -d --name propass-ripristino -e POSTGRES_PASSWORD=prova postgres:17-alpine
-sleep 10
-docker cp propass.dump propass-ripristino:/tmp/
-docker exec propass-ripristino pg_restore -U postgres -d postgres --no-owner /tmp/propass.dump
-docker exec propass-ripristino psql -U postgres -c 'select count(*) from propass.account'
-docker rm -f propass-ripristino && rm propass.dump
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in <file>.sql.enc -out propass.sql
+docker run -d --name propass-ripristino -e MYSQL_ROOT_PASSWORD=prova -e MYSQL_DATABASE=propass mysql:8.4
+sleep 30
+docker exec -i propass-ripristino sh -c 'MYSQL_PWD=prova mysql -uroot propass' < propass.sql
+docker exec propass-ripristino sh -c 'MYSQL_PWD=prova mysql -uroot propass -e "select count(*) from account"'
+docker rm -f propass-ripristino && rm propass.sql
 ```
 
 ### Controllo
@@ -173,7 +167,7 @@ fly deploy --ha=false
 ### Richieste degli utenti
 
 Esportazione ed eliminazione dell'account le fa l'utente da solo. Per cancellarne uno a mano
-(abuso, richiesta scritta di cui hai verificato la provenienza), nell'SQL Editor:
+(abuso, richiesta scritta di cui hai verificato la provenienza), da un client MySQL:
 
 ```sql
 delete from propass.account where email = 'indirizzo@in.minuscolo';
@@ -187,46 +181,24 @@ Chi perde sia la password principale sia la chiave di recupero **non può essere
 |---|---|
 | Registrazioni abusive | `fly secrets set APP_REGISTRAZIONI_APERTE=false` |
 | Servizio da spegnere subito | `fly scale count 0` (per riaccendere: `fly scale count 1`) |
-| Password del database esposta | nell'SQL Editor `ALTER ROLE propass_app PASSWORD '…';`, poi `fly secrets set DATABASE_PASSWORD=…` |
+| Password del database esposta | da amministratore `ALTER USER 'propass_app'@'%' IDENTIFIED BY '…';`, poi `fly secrets set DB_PASSWORD=…` |
 | Password SMTP esposta | revocala dal fornitore e impostane una nuova |
 | Accesso non autorizzato ai dati | spegni, conserva i log, ruota i segreti. Una violazione di dati personali va notificata al Garante **entro 72 ore** (art. 33 GDPR) e, se il rischio è alto, agli interessati |
 
 Non cambiare `APP_ENCRYPTION_KEY` per reazione: leggi il riquadro del punto 5.
 
-## Spostare i tuoi dati dalla versione con MySQL
+## Aggiornare un database della versione precedente
 
-La nuova versione parte con un database vuoto. Le password salvate nella versione precedente
-(commit `8cb5c77`, MySQL) si portano con un **backup cifrato**. Dalla radice del progetto:
+Un database della versione fino al commit `8cb5c77` si aggiorna da solo: al primo avvio Flyway
+applica `V8__pubblicazione.sql` e gli account esistenti risultano già verificati. Fai prima una
+copia:
 
-1. Copia del database vecchio, prima di tutto:
+```bash
+docker exec propass-mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysqldump -u"$MYSQL_USER" \
+  --single-transaction --no-tablespaces "$MYSQL_DATABASE"' > ~/propass-dump.sql
+```
 
-   ```bash
-   docker start propass-mysql
-   docker exec propass-mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysqldump -u"$MYSQL_USER" \
-     --single-transaction --no-tablespaces "$MYSQL_DATABASE"' > ~/propass-dump.sql
-   ```
-
-2. La versione vecchia in una cartella a parte, con il tuo `.env`:
-
-   ```bash
-   git worktree add ../YouPass-vecchio 8cb5c77
-   cp backend-springboot/pass/.env ../YouPass-vecchio/backend-springboot/pass/.env
-   ```
-
-3. Fermata la versione nuova (usa le stesse porte), avvia la vecchia: `./mvnw spring-boot:run`
-   in `../YouPass-vecchio/backend-springboot/pass`, `npm install && npm start` in
-   `../YouPass-vecchio/frontend-angular`.
-4. Accedi. Se si apre la pagina di conversione, completala (**non si annulla**) e salva la
-   chiave di recupero.
-5. *Importa ed esporta → Backup cifrato*: scarica il file `.json`.
-6. Nella versione nuova registrati e importa quel file.
-
-Passano le password con note, cartelle, etichette, preferite e cronologia. **Non passano**:
-cestino, registro attività, foto del profilo, regole e preferenze, verifica in due passaggi
-(da riattivare).
-
-7. Verificato che c'è tutto, elimina la cartella (contiene una copia del `.env`) con
-   `git worktree remove --force ../YouPass-vecchio`, e conserva o cancella con cura il dump.
+Il file contiene dati personali: conservalo o cancellalo con cura.
 
 ## Limiti di questa configurazione
 

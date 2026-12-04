@@ -65,8 +65,8 @@ import { LegalLayout } from './legal-layout';
 
       <h2>Chi ci aiuta</h2>
       <p>
-        Il database è ospitato da Supabase, l'applicazione da un fornitore di hosting e le email
-        partono tramite un fornitore di posta: agiscono come responsabili del trattamento. Se un
+        Il database e l'applicazione sono ospitati da fornitori di hosting e le email partono
+        tramite un fornitore di posta: agiscono come responsabili del trattamento. Se un
         fornitore trasferisce dati fuori dallo Spazio economico europeo, lo fa con le garanzie
         previste dal GDPR (decisioni di adeguatezza o clausole contrattuali standard).
       </p>
