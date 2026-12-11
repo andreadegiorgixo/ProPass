@@ -9,12 +9,11 @@ import { PageHero } from '../../shared/ui/page-hero';
 import { SCORE_LABELS, Score } from '../generator/generator';
 import { PasswordEditor } from '../vault/password-editor';
 import { SecurityStore } from './security-store';
-import { StatGrid } from './stat-grid';
 import { trends } from './trends';
 
 @Component({
   selector: 'pp-overview-page',
-  imports: [DatePipe, RouterLink, AreaChart, Button, Icon, PageHero, StatGrid],
+  imports: [DatePipe, RouterLink, AreaChart, Button, Icon, PageHero],
   providers: [SecurityStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './security.css',
@@ -111,8 +110,6 @@ import { trends } from './trends';
             <button ppButton type="button" (click)="create()">Aggiungi la prima password</button>
           </div>
         } @else {
-          <pp-stat-grid [items]="store.items()!" [analysis]="analysis" />
-
           <div class="section-head">
             <h2 class="title">Andamento</h2>
             <p>Gli ultimi otto mesi delle password che hai ora nel vault.</p>
